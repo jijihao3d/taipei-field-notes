@@ -22,7 +22,10 @@
 .numwrap { position: relative; align-self: flex-start; }
 #num { display: block; font-size: var(--fs, 300px); line-height: .8; letter-spacing: -.045em; color: var(--cream); text-shadow: 7px 7px 0 var(--rust); padding-right: .04em; }
 .daytag { --r: 6deg; position: absolute; right: -46px; bottom: 14%; padding: 2px 12px; font-family: 'Noto Serif TC', serif; font-size: 30px; font-weight: 900; animation-delay: 1s; }
-.ttl   { align-self: flex-end; margin: 4px 0 0; font: 900 38px/46px 'Noto Serif TC', serif; letter-spacing: .06em; text-shadow: 3px 3px 0 var(--ink); }
+.ttl   { align-self: flex-end; margin: 4px 0 0; display: flex; flex-direction: column; align-items: flex-end;
+         font-family: 'Noto Serif TC', serif; font-weight: 900; text-shadow: 3px 3px 0 var(--ink); }
+.ttl-s { font-size: 17px; line-height: 24px; letter-spacing: .4em; margin-right: -.4em; color: var(--gold); }   /* 聖誕假期 */
+.ttl-l { font-size: 38px; line-height: 46px; letter-spacing: .06em; }                                      /* 台北 藍星 */
 .strip { align-self: flex-start; margin: 10px 0 0 -26px; padding: 6px 20px 6px 26px; transform: rotate(-3deg); font-size: 12px; font-weight: 700; }
 
 /* 四天列表 */

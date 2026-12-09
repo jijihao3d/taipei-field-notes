@@ -66,7 +66,7 @@
     fitNumber();
   }
 
-  /* 每秒更新「距離換頁」；過了午夜就讓數字翻頁 */
+  /* 每秒更新「今天還剩」（到台北午夜的時間）；過了午夜就讓數字翻頁 */
   function tick() {
     $('#tick').textContent = T.formatHMS(T.secondsToMidnight());
     const d = T.daysLeft();
@@ -119,7 +119,7 @@
     }
 
     const d = T.days[next - 1];
-    document.title = next ? `${d.layer}・${d.name} — TAIPEI / FIELD NOTES` : 'TAIPEI / FIELD NOTES — 出發倒數';
+    document.title = next ? `${d.layer}・${d.name} — TAIPEI / FIELD NOTES` : '聖誕假期 台北 藍星 — 出發倒數';
 
     setTimeout(() => {
       busy = false;

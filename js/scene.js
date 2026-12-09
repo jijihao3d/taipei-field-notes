@@ -3,8 +3,8 @@
  *
  * 畫布是 390 × 844 的 SVG，由下往上分成幾層：
  *   L-stars   星空＋閃爍的星芒
- *   L-jup     木星（圖片 assets/jupiter.webp）
- *   L-sat     土星（向量）
+ *   L-jup     木星（條紋材質 assets/jupiter.webp，會自轉）
+ *   L-sat     土星（向量，球面與行星環會轉）
  *   L-fx      流星
  *   L-ground  剪紙地面：草地、遠山、道路、計程車
  * 每一層都有 id，開場動畫（intro.js）會分別讓它們飛進來。
@@ -30,27 +30,71 @@
     return `<path class="tw" d="M${x} ${y - s}L${x + k} ${y - k}L${x + s} ${y}L${x + k} ${y + k}L${x} ${y + s}L${x - k} ${y + k}L${x - s} ${y}L${x - k} ${y - k}Z" fill="#FFF6E6"/>`;
   }
 
-  /* 木星：先算好的圖片，只做漂移動畫（即時濾鏡在手機上太吃效能） */
-  function jupiter() {
-    return `<g class="px1"><image href="assets/jupiter.webp" x="-195" y="-5" width="470" height="470"/></g>`;
+  /* 木星：條紋材質（assets/jupiter.webp）在圓形裡橫向捲動＝自轉。
+   * 材質寬 920、可無縫接，所以放兩張接在一起，捲一張的寬度就回到原點。
+   * 上面再疊一層球面陰影，看起來才是球不是平面。 */
+  function jupiter(cx, cy, r) {
+    const left = cx - r, top = cy - r, tile = r * 4;
+    return `
+      <defs>
+        <clipPath id="jupClip"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath>
+        <radialGradient id="jupShade" cx="38%" cy="35%" r="70%"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#1A0A04" stop-opacity=".75"/></radialGradient>
+        <linearGradient id="jupLimb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1A0A04" stop-opacity=".35"/><stop offset=".18" stop-color="#1A0A04" stop-opacity="0"/><stop offset=".82" stop-color="#1A0A04" stop-opacity="0"/><stop offset="1" stop-color="#1A0A04" stop-opacity=".4"/></linearGradient>
+      </defs>
+      <g class="px1">
+        <g clip-path="url(#jupClip)">
+          <g class="spin-jup" style="--tile:-${tile}px">
+            <image href="assets/jupiter.webp" x="${left}" y="${top}" width="${tile}" height="${2 * r}" preserveAspectRatio="none"/>
+            <image href="assets/jupiter.webp" x="${left + tile}" y="${top}" width="${tile}" height="${2 * r}" preserveAspectRatio="none"/>
+          </g>
+          <rect x="${left}" y="${top}" width="${2 * r}" height="${2 * r}" fill="url(#jupLimb)"/>
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#jupShade)"/>
+        </g>
+        <circle cx="${cx - 1.5}" cy="${cy}" r="${r}" fill="none" stroke="#FF6A4A" stroke-opacity=".35" stroke-width="1.5"/>
+        <circle cx="${cx + 1.5}" cy="${cy}" r="${r}" fill="none" stroke="#5AD0FF" stroke-opacity=".3" stroke-width="1.5"/>
+      </g>`;
   }
 
-  /* 土星：球體＋四圈環。環分成「後半」和「前半」兩次畫，看起來才會繞過球體 */
+  /* 土星：球體＋四圈環。環分成「後半」和「前半」兩次畫，看起來才會繞過球體。
+   * 自轉：球面的雲帶橫向捲動；環上疊一層明暗不均的碎紋，沿著環轉（內圈轉得比外圈快）。 */
   function saturn(id, cx, cy, r, rot = -18) {
     const ringColors = ['#5A3A22', '#C99A62', '#E9CFA0', '#8C6038'];
+    const streakColors = ['#2E1C10', '#F4DDB0', '#FFF3D6', '#4A2E18'];
+    const ringSpeed = [70, 56, 44, 34];                      // 秒／圈，外 → 內
+    const dashes = ['3 .6 1.2 .4 6 .8 .9 .3 1.8 .6 3.4 .4 1 .6',   // 每組加總都是 20，
+                    '1.4 .5 4 .9 .8 .4 2.6 .6 5 .5 1.8 .5',        // 才能整除 100，
+                    '5 .4 1 .3 2.2 .7 .6 .3 3.8 .6 2.4 .5 1.6 .6', // 轉一圈接回去不會跳
+                    '2 .6 .9 .4 4.4 .8 1.6 .5 3 .4 4.2 .5 .7'];
     const rx = r * 2.1, ry = r * .42;
+    const ring = (i, extra) => `cx="${cx}" cy="${cy}" rx="${(rx - i * r * .12).toFixed(1)}" ry="${(ry - i * r * .03).toFixed(1)}" fill="none" stroke-width="${(r * .1).toFixed(1)}" ${extra}`;
     const rings = ringColors.map((c, i) =>
-      `<ellipse cx="${cx}" cy="${cy}" rx="${(rx - i * r * .12).toFixed(1)}" ry="${(ry - i * r * .03).toFixed(1)}" fill="none" stroke="${c}" stroke-width="${(r * .1).toFixed(1)}"/>`).join('');
+      `<ellipse ${ring(i, `stroke="${c}"`)}/>` +
+      `<ellipse class="spin-ring" pathLength="100" ${ring(i, `stroke="${streakColors[i]}" stroke-opacity=".55" stroke-dasharray="${dashes[i]}" style="animation-duration:${ringSpeed[i]}s"`)}/>`).join('');
+
+    // 球面雲帶：兩份一樣的內容接在一起，捲一份的寬度就無縫循環
+    const rnd = T.random(34), w = r * 4;
+    let belts = '';
+    for (let row = -0.75; row <= 0.75; row += 0.25) {
+      const y = cy + row * r, h = r * rnd.range(.05, .1), c = rnd.pick(['#C77A3A', '#F9E2B4', '#B0602A', '#F2C98A']);
+      for (let x = 0; x < w;) {
+        const len = rnd.range(r * .3, r * 1.1);
+        const seg = (dx) => `<rect x="${(cx - r + x + dx).toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${len.toFixed(1)}" height="${h.toFixed(1)}" rx="${(h / 2).toFixed(1)}" fill="${c}" opacity="${rnd.range(.35, .7).toFixed(2)}"/>`;
+        belts += seg(0) + seg(w);
+        x += len + rnd.range(r * .2, r * .8);
+      }
+    }
     return `
       <defs>
         <radialGradient id="body${id}" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#F7D9A2"/><stop offset=".6" stop-color="#E7A65A"/><stop offset="1" stop-color="#B8682E"/></radialGradient>
+        <radialGradient id="shade${id}" cx="38%" cy="32%" r="75%"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#3A1A08" stop-opacity=".55"/></radialGradient>
+        <clipPath id="ball${id}"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath>
         <clipPath id="front${id}"><rect x="${cx - rx - 20}" y="${cy}" width="${2 * rx + 40}" height="${ry + 20}"/></clipPath>
-        <pattern id="bands${id}" width="${r}" height="${(r * .09).toFixed(1)}" patternUnits="userSpaceOnUse"><rect width="${r}" height="${(r * .045).toFixed(1)}" fill="#000" opacity=".07"/></pattern>
       </defs>
       <g class="px2"><g transform="rotate(${rot} ${cx} ${cy})"><g class="wob">
         <g opacity=".9">${rings}</g>
         <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#body${id})"/>
-        <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#bands${id})"/>
+        <g clip-path="url(#ball${id})"><g class="spin-sat" style="--tile:-${w}px">${belts}</g></g>
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#shade${id})"/>
         <g clip-path="url(#front${id})">${rings}</g>
       </g></g></g>`;
   }
@@ -115,7 +159,7 @@
         <defs><linearGradient id="shootGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFF6E6" stop-opacity="0"/><stop offset="1" stop-color="#FFF6E6"/></linearGradient></defs>
         <rect width="${W}" height="${H}" fill="#0C0A10"/>
         <g id="L-stars">${stars(1, 170, 0, 470)}${twinkles}</g>
-        <g id="L-jup">${jupiter()}</g>
+        <g id="L-jup">${jupiter(40, 230, 230)}</g>
         <g id="L-sat">${saturn('S', 334, 178, 34)}</g>
         <g id="L-fx">
           <line x1="240" y1="318" x2="330" y2="300" stroke="#FFF6E6" stroke-width="1.5" opacity=".7"/>

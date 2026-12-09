@@ -15,6 +15,10 @@
 @keyframes dash { to { stroke-dashoffset: -30; } }
 /* 流星（9 秒出現一次） */
 @keyframes shoot { 0%,86%,100% { opacity: 0; transform: translate(0,0); } 88% { opacity: 1; } 94% { opacity: 0; transform: translate(-140px,28px); } }
+/* 自轉：木星雲帶與土星雲帶橫向捲動一個材質寬（--tile 由 scene.js 設定） */
+@keyframes spin  { to { transform: translateX(var(--tile)); } }
+/* 行星環：碎紋沿著環前進（pathLength = 100，所以走 100 就是一圈） */
+@keyframes ring  { to { stroke-dashoffset: -100; } }
 /* 計程車顛簸 */
 @keyframes bump { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
 
@@ -26,6 +30,9 @@
 .dash  { animation: dash .9s linear infinite; }
 .shoot { animation: shoot 9s linear infinite; opacity: 0; }
 .bump  { animation: bump .5s ease-in-out infinite; }
+.spin-jup  { animation: spin 140s linear infinite; }   /* 木星轉一圈的時間 */
+.spin-sat  { animation: spin 40s linear infinite; }    /* 土星轉一圈的時間 */
+.spin-ring { animation: ring 50s linear infinite; }    /* 環的速度在 scene.js 逐圈設定 */
 
 /* ---------- 底片質感 ---------- */
 #film { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }

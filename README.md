@@ -1,4 +1,4 @@
-# TAIPEI / FIELD NOTES — 出發倒數預告頁
+# 聖誕假期 台北 藍星 — 出發倒數預告頁
 
 2026/12/25–28 台北四天三夜的預告網頁。視覺是 S5.1「復古太空拼貼」。
 預告期間只有首頁和四個章節能看，行程內容全部模糊，12/25 換成正式版。
@@ -22,7 +22,7 @@ taipei-field-notes/
 │  ├─ intro.js       開場動畫時間軸
 │  └─ main.js        啟動、縮放、換頁、事件
 └─ assets/
-   ├─ jupiter.webp   木星圖
+   ├─ jupiter.webp   木星雲帶材質（可無縫捲動）
    ├─ noise.png      噪點材質
    ├─ favicon.svg    分頁小圖示
    └─ og.jpg         分享到 LINE / FB 的預覽圖
@@ -35,7 +35,8 @@ taipei-field-notes/
 | 四層的名字、描述、模糊卡片數 | `js/config.js` 的 `days` |
 | 出發日 | `js/config.js` 的 `trip` |
 | 點到鎖住的東西時的提示字 | `js/config.js` 的 `lockedMessage` |
-| 首頁標題、副標 | `index.html` 的 `.ttl`、`.strip` |
+| 首頁標題（聖誕假期／台北 藍星）、副標 | `index.html` 的 `.ttl`、`.strip` |
+| 行星自轉速度 | `css/scene.css` 的 `.spin-jup`、`.spin-sat`；環的速度在 `js/scene.js` 的 `ringSpeed` |
 | 顏色 | `css/tokens.css` 的 `:root` |
 | 開場動畫節奏 | `js/intro.js`（檔案開頭有時間軸說明） |
 | 進章節的動畫 | `js/chapter.js` 的 `chapterIn` |
