@@ -30,10 +30,10 @@
   }
 
 
-  /* ---------- 2. 縮放：手機以寬度為準，桌機以高度為準 ---------- */
+  /* ---------- 2. 縮放：手機以寬度為準，桌機以高度為準（整張海報剛好塞滿螢幕高度） ---------- */
   function fitStage() {
     const w = innerWidth, h = innerHeight;
-    const scale = w <= 640 ? w / 390 : Math.min(h / 844, 1.25);
+    const scale = w <= 640 ? w / 390 : h / 844;
     const height = Math.round(h / scale);           // 舞台高度跟著螢幕比例走
     stage.style.height = height + 'px';
     stage.style.left = (w - 390 * scale) / 2 + 'px';
