@@ -23,7 +23,7 @@
 
   T.fillChapter = (i) => {
     const d = T.days[i - 1];
-    $('#cdate').innerHTML = `D${d.n}<br>${d.date}`;
+    T.showCoord($('#ccoord'), `D${d.n} · ${d.date}`, { instant: true });
     $('#cnum').textContent = d.n;
     $('#clayer').textContent = d.layer;
 
@@ -44,6 +44,9 @@
         <span class="stamp" aria-hidden="true">12/25 解鎖</span>
       </button>`).join('');
     $$('#cards .card').forEach((c) => c.addEventListener('click', () => T.toast(T.lockedText(), c)));
+
+    // 這一層的神秘行星（夢中夢入口）
+    T.placePlanet(i);
 
     $('#prev').textContent = i > 1 ? `← ${T.days[i - 2].layer}` : '↑ 回到地面';
     $('#next').textContent = i < T.days.length ? `${T.days[i].layer} →` : '醒來 ↑';

@@ -37,6 +37,16 @@
     return { tag: '已經醒來', num: String(T.tripLength), unit: '層' };
   };
 
+  /* 左上任務時鐘：到 12/25 00:00（台北）解鎖還剩多久，格式 T–天:時:分:秒；解鎖後變成 T+ */
+  T.missionClock = () => {
+    const unlock = Date.UTC(T.trip.year, T.trip.month - 1, T.trip.day) - 8 * 3600000;   // 台北 00:00
+    let diff = Math.round((unlock - Date.now()) / 1000);
+    const sign = diff >= 0 ? '–' : '+';
+    diff = Math.abs(diff);
+    const p = (v) => String(v).padStart(2, '0');
+    return `T${sign}${p(Math.floor(diff / 86400))}:${p(Math.floor(diff / 3600) % 24)}:${p(Math.floor(diff / 60) % 60)}:${p(diff % 60)}`;
+  };
+
   T.lockedText = () => {
     const d = T.daysLeft();
     return d > 0 ? T.lockedMessage.replace('{days}', d) : T.lockedMessageAfter;

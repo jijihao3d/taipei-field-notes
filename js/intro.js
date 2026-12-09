@@ -8,7 +8,7 @@
  *  1350   土星滑進來
  *  1650   剪紙地面彈上來
  *  2050   大數字出現，從 99 倒數到今天的天數
- *  2150   「出發倒數」貼紙拍上、計程車開進畫面
+ *  2150   「出發倒數」貼紙拍上、計程車開進畫面、上排儀表亮起
  *  2600   標題、副標、四天列表依序出現
  *  3100   底部分頁升起
  * 想調整節奏，改下面每一行的 delay / duration。
@@ -50,12 +50,12 @@
 
     /* 3. 首頁的字與貼紙 */
     play($('#tag'), [{ opacity: 0, transform: 'scale(1.8) rotate(-14deg)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 2150, easing: T.EASE_BOUNCE });
-    $$('#home .tick, #home .brand').forEach((e, n) => play(e, [{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 2250 + n * 80 }));
+    $$('#clock, #coord').forEach((e, n) => play(e, [{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 2250 + n * 80 }));
     play($('.numwrap'), [{ opacity: 0, transform: 'translateY(60px)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: 2050, easing: T.EASE_BOUNCE });
     play($('#unit'),    [{ opacity: 0, transform: 'scale(2) rotate(30deg)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 2900, easing: T.EASE_BOUNCE });
     play($('.ttl'),     [{ opacity: 0, transform: 'translateX(60px)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: 2600 });
     play($('.strip'),   [{ opacity: 0, transform: 'translateX(-80px) rotate(-3deg)' }, { opacity: 1, transform: 'rotate(-3deg)' }], { duration: 500, delay: 2750 });
-    play($('.list'),    [{ opacity: 0, transform: 'translateY(60px)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: 2850 });
+    play($('.listwrap'),    [{ opacity: 0, transform: 'translateY(60px)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: 2850 });
     $$('.drow').forEach((e, n) => play(e, [{ opacity: 0, transform: 'translateX(-20px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 3000 + n * 80 }));
     play($('#nav'), [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 500, delay: 3100 });
 

@@ -12,6 +12,8 @@
   --gold:   #E8B530;  /* 時間、數字 */
   --sub:    #DCCFB6;  /* 次要文字 */
   --line:   rgba(243, 230, 204, .3);
+  --night:  #1C1F4A;  /* 夢中夢專用：夜藍 */
+  --pink:   #F06BA8;  /* 夢中夢專用：霓虹粉（不要用在其他地方） */
 
   /* 底部分頁高度（含 iPhone 下方安全區） */
   --navh: calc(84px + env(safe-area-inset-bottom));

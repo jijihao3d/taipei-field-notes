@@ -7,6 +7,7 @@
  *   L-sat     土星（向量，球面與行星環會轉）
  *   L-fx      流星
  *   L-ground  剪紙地面：草地、遠山、道路、計程車
+ * 另外：mysteryPlanet（章節頁的神秘行星）、drawDream（夢中夢的倒掛世界）
  * 每一層都有 id，開場動畫（intro.js）會分別讓它們飛進來。
  * ============================================================ */
 
@@ -105,12 +106,12 @@
   }
 
   /* 草地：底色＋雜訊紋理 */
-  function grass(top) {
+  function grass(top, id = '', base = '#7E8F62') {
     return `
-      <defs><filter id="grassNoise"><feTurbulence type="fractalNoise" baseFrequency="0.09 0.35" numOctaves="3" seed="4"/>
+      <defs><filter id="grassNoise${id}"><feTurbulence type="fractalNoise" baseFrequency="0.09 0.35" numOctaves="3" seed="4"/>
         <feColorMatrix type="matrix" values="0 0 0 0 .12  0 0 0 0 .16  0 0 0 0 .08  0 0 0 1.6 -0.55"/></filter></defs>
-      <rect x="0" y="${top}" width="${W}" height="${H - top}" fill="#7E8F62"/>
-      <rect x="0" y="${top}" width="${W}" height="${H - top}" filter="url(#grassNoise)"/>`;
+      <rect x="0" y="${top}" width="${W}" height="${H - top}" fill="${base}"/>
+      <rect x="0" y="${top}" width="${W}" height="${H - top}" filter="url(#grassNoise${id})"/>`;
   }
 
   /* 遠山與道路 */
@@ -123,17 +124,17 @@
   }
 
   /* 剪紙地面：鋸齒上緣＋米白描邊＋投影。inner 是被剪下來的內容 */
-  function cutGround(top, inner) {
+  function cutGround(top, inner, id = '') {
     const r = T.random(7);
     const pts = [[0, top + r.range(-3, 3)]];
     for (let x = 0; x < W;) { x += r.range(14, 30); pts.push([Math.min(x, W), top + r.range(-4, 4)]); }
     const edge = pts.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(' ');
     return `
       <defs>
-        <clipPath id="groundClip"><polygon points="${edge} ${W},${H} 0,${H}"/></clipPath>
-        <filter id="groundShadow" x="-5%" y="-5%" width="110%" height="110%"><feDropShadow dx="0" dy="-3" stdDeviation="3" flood-color="#000" flood-opacity=".55"/></filter>
+        <clipPath id="groundClip${id}"><polygon points="${edge} ${W},${H} 0,${H}"/></clipPath>
+        <filter id="groundShadow${id}" x="-5%" y="-5%" width="110%" height="110%"><feDropShadow dx="0" dy="-3" stdDeviation="3" flood-color="#000" flood-opacity=".55"/></filter>
       </defs>
-      <g filter="url(#groundShadow)"><g clip-path="url(#groundClip)">${inner}</g></g>
+      <g filter="url(#groundShadow${id})"><g clip-path="url(#groundClip${id})">${inner}</g></g>
       <polyline points="${edge}" fill="none" stroke="#F6EBD6" stroke-width="1.6" opacity=".9"/>`;
   }
 
@@ -169,6 +170,58 @@
           ${cutGround(466, grass(470) + road())}
           <line class="dash" x1="194" y1="480" x2="186" y2="844" stroke="#E8B530" stroke-width="3" stroke-dasharray="14 16"/>
           <g id="taxi"><g class="bump">${taxi(178, 700, 0.9)}</g></g>
+        </g>
+      </svg>`;
+  };
+
+  /* ---------- 神秘行星（章節頁角落的小行星，夢中夢的入口） ---------- */
+  T.mysteryPlanet = (r = 15) => `
+    <svg viewBox="-40 -40 80 80" width="80" height="80" aria-hidden="true">
+      <defs>
+        <radialGradient id="mpBody" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#4B3F9E"/><stop offset=".55" stop-color="#1C1F4A"/><stop offset="1" stop-color="#07061A"/></radialGradient>
+        <radialGradient id="mpGlow" cx="50%" cy="50%" r="50%"><stop offset=".45" stop-color="#F06BA8" stop-opacity=".35"/><stop offset="1" stop-color="#F06BA8" stop-opacity="0"/></radialGradient>
+      </defs>
+      <g class="mp-float">
+        <circle class="mp-pulse" r="${r * 2.4}" fill="url(#mpGlow)"/>
+        <ellipse class="mp-orbit" rx="${r * 1.9}" ry="${r * .5}" fill="none" stroke="#F06BA8" stroke-width="1.2" stroke-dasharray="3 2" transform="rotate(-24)" opacity=".9"/>
+        <circle r="${r}" fill="url(#mpBody)"/>
+        <circle class="mp-pulse" cx="${r * .35}" cy="${-r * .3}" r="1.6" fill="#F06BA8"/>
+      </g>
+    </svg>`;
+
+  /* ---------- 夢中夢的背景：上一層的地面倒掛在天上，神秘行星變成巨大的主角 ---------- */
+  T.drawDream = (container) => {
+    const ground = grass(470, 'N', '#3E4A6A') + `
+      <polygon points="0,470 40,452 90,466 140,440 200,462 250,446 310,468 360,450 390,460 390,500 0,500" fill="#1F2A44"/>
+      <polygon points="182,478 206,478 340,844 30,844" fill="#3A3850"/>
+      <polyline points="182,478 30,844" stroke="#C9C2E0" stroke-width="3" fill="none"/>
+      <polyline points="206,478 340,844" stroke="#C9C2E0" stroke-width="3" fill="none"/>
+      <line class="dash" x1="194" y1="480" x2="186" y2="844" stroke="#F06BA8" stroke-width="3" stroke-dasharray="14 16"/>`;
+    const twinkles = [[40, 560, 5], [350, 600, 4], [90, 250, 3]].map(([x, y, s]) => sparkle(x, y, s)).join('');
+    container.innerHTML = `
+      <svg aria-hidden="true" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="nightSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A1F5E"/><stop offset=".55" stop-color="#12123A"/><stop offset="1" stop-color="#07061A"/></linearGradient>
+          <radialGradient id="dpBody" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#5B4FB8"/><stop offset=".55" stop-color="#1C1F4A"/><stop offset="1" stop-color="#05041A"/></radialGradient>
+          <radialGradient id="dpGlow" cx="50%" cy="50%" r="50%"><stop offset=".55" stop-color="#F06BA8" stop-opacity=".28"/><stop offset="1" stop-color="#F06BA8" stop-opacity="0"/></radialGradient>
+          <clipPath id="dpFront"><rect x="-100" y="330" width="600" height="200"/></clipPath>
+        </defs>
+        <rect width="${W}" height="${H}" fill="url(#nightSky)"/>
+        ${stars(9, 220, 0, H)}${twinkles}
+        <g opacity=".55"><circle cx="356" cy="214" r="13" fill="#E2A66E"/><rect x="343" y="208" width="26" height="3" fill="#B9693A"/><rect x="343" y="216" width="26" height="2" fill="#A9572F"/></g>
+        <g transform="translate(0 616) scale(1 -1)">${cutGround(466, ground, 'N')}</g>
+        <g class="px2">
+          <circle cx="196" cy="330" r="190" fill="url(#dpGlow)"/>
+          <g transform="rotate(-20 196 330)" opacity=".85">
+            <ellipse class="mp-orbit" cx="196" cy="330" rx="230" ry="46" fill="none" stroke="#F06BA8" stroke-width="2" stroke-dasharray="6 3 1 3"/>
+            <ellipse cx="196" cy="330" rx="205" ry="40" fill="none" stroke="#5AD0FF" stroke-opacity=".5" stroke-width="1.2"/>
+          </g>
+          <circle cx="196" cy="330" r="118" fill="url(#dpBody)"/>
+          <g opacity=".25"><ellipse cx="196" cy="300" rx="110" ry="6" fill="#8E7BEA"/><ellipse cx="190" cy="348" rx="112" ry="9" fill="#8E7BEA"/><ellipse cx="200" cy="392" rx="96" ry="5" fill="#8E7BEA"/></g>
+          <g clip-path="url(#dpFront)"><g transform="rotate(-20 196 330)">
+            <ellipse class="mp-orbit" cx="196" cy="330" rx="230" ry="46" fill="none" stroke="#F06BA8" stroke-width="2" stroke-dasharray="6 3 1 3"/>
+          </g></g>
+          <circle class="mp-pulse" cx="236" cy="290" r="3" fill="#F06BA8"/>
         </g>
       </svg>`;
   };

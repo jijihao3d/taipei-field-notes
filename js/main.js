@@ -4,6 +4,7 @@
  * 網址對應：
  *   (沒有 #)   首頁
  *   #day1–4    第 1–4 層章節
+ *   #dream1–3  夢中夢（從第 1–3 層的神秘行星進去；數字＝從哪一層進來）
  * 換頁一律改網址的 #，瀏覽器的「上一頁」也能用。
  * ============================================================ */
 
@@ -24,7 +25,7 @@
             <span class="blur fk" aria-hidden="true">${teaser}</span>
             <span class="sr">行程內容 12/25 解鎖</span>
           </span>
-          <span class="arr" aria-hidden="true">↗</span>
+          <span class="arr" aria-hidden="true">→</span>
         </button>`;
     }).join('');
   }
@@ -46,7 +47,8 @@
   function fitNumber() {
     const num = $('#num'), hero = $('.hero');
     const pad = parseFloat(getComputedStyle(hero).paddingBottom);
-    const others = $('.ttl').offsetHeight + $('.strip').offsetHeight + 4 + 10 + pad + 8;
+    // 其他東西：標題、剪紙條、數字上面的「出發倒數」貼紙
+    const others = $('.ttl').offsetHeight + $('.strip').offsetHeight + 4 + 10 + pad + 8 + 34;
     let fs = Math.min(300, (hero.clientHeight - others) / 0.8);
     num.style.setProperty('--fs', fs + 'px');
     const maxWidth = 390 - 40 - 56;                 // 右邊留給「天」貼紙
@@ -66,9 +68,21 @@
     fitNumber();
   }
 
-  /* 每秒更新「今天還剩」（到台北午夜的時間）；過了午夜就讓數字翻頁 */
+  /* 每秒更新左上任務時鐘；過了台北午夜就讓大數字翻頁 */
+  let slot = -1;
   function tick() {
-    $('#tick').textContent = T.formatHMS(T.secondsToMidnight());
+    $('#clockTime').textContent = T.missionClock();
+
+    // 右上座標：首頁每幾秒換一層，對應的那一列日期亮起
+    if (current === 0 && !document.hidden) {
+      const s = T.reduced ? 0 : T.coordSlot();
+      if (s !== slot) {
+        slot = s;
+        T.showCoord($('#coord'), T.coordLabel(s));
+        $$('.drow').forEach((r, k) => r.classList.toggle('ping', k === s));
+      }
+    }
+
     const d = T.daysLeft();
     if (d === days) return;
     days = d;
@@ -83,10 +97,19 @@
 
 
   /* ---------- 4. 換頁 ---------- */
+  // current：0 首頁、1–4 章節、11–13 夢中夢（10 + 從哪一層進來）
   let current = 0, busy = false, pending = false;
+  const dream = $('#dreamv');
+  const isDream = (p) => p > 10;
 
-  const pageFromHash = () => { const m = location.hash.match(/^#day([1-4])$/); return m ? +m[1] : 0; };
-  function goTo(i) { location.hash = i ? `#day${i}` : ''; }
+  const pageFromHash = () => {
+    let m = location.hash.match(/^#day([1-4])$/);
+    if (m) return +m[1];
+    m = location.hash.match(/^#dream([1-4])$/);
+    if (m && T.night.nights.includes(+m[1])) return 10 + +m[1];
+    return 0;
+  };
+  function goTo(i) { location.hash = !i ? '' : isDream(i) ? `#dream${i - 10}` : `#day${i}`; }
 
   async function route() {
     const next = pageFromHash();
@@ -96,7 +119,23 @@
     const from = current;
     current = next;
 
-    if (from === 0) {                               // 首頁 → 章節：背景推近、剪紙條、內容進場
+    if (isDream(next)) {                            // 章節 → 夢中夢：行星放大吞掉畫面，夢淡入
+      const out = from === 0 ? $$('#home [data-in]') : $$('#chap [data-cin]');
+      await Promise.all([T.planetSwallow(), T.fadeOut(out)]);
+      home.hidden = true; chap.hidden = true;
+      T.fillDream(next - 10);
+      await T.dreamBg(true, 700);
+      dream.hidden = false;
+      T.dreamIn();
+    } else if (isDream(from)) {                     // 夢中夢 → 醒來回到某一層（或首頁）
+      await T.fadeOut($$('#dreamv [data-din]'));
+      dream.hidden = true;
+      const bgDone = T.dreamBg(false, 900);
+      T.moveBackground(next, 1);
+      if (next === 0) { home.hidden = false; T.fadeIn([...$$('#home [data-in]'), ...$$('#home .drow')], 0, 300); slot = -1; }
+      else { T.fillChapter(next); chap.hidden = false; T.chapterIn(0); }
+      await bgDone;
+    } else if (from === 0) {                        // 首頁 → 章節：背景推近、剪紙條、內容進場
       T.moveBackground(next, 1300);
       await T.fadeOut($$('#home [data-in]'));
       home.hidden = true;
@@ -110,6 +149,7 @@
       chap.hidden = true;
       home.hidden = false;
       T.fadeIn([...$$('#home [data-in]'), ...$$('#home .drow')], 0, 150);
+      slot = -1;                                     // 回首頁時座標重新解碼一次
     } else {                                        // 章節 → 章節：左右滑
       const dir = next > from ? 1 : -1;
       T.moveBackground(next, 900);
@@ -118,8 +158,9 @@
       T.chapterIn(dir);
     }
 
-    const d = T.days[next - 1];
-    document.title = next ? `${d.layer}・${d.name} — TAIPEI / FIELD NOTES` : '聖誕假期 台北 藍星 — 出發倒數';
+    const d = T.days[(isDream(next) ? next - 10 : next) - 1];
+    document.title = isDream(next) ? '夢中夢 — 聖誕假期 台北 藍星'
+      : next ? `${d.layer}・${d.name} — 聖誕假期 台北 藍星` : '聖誕假期 台北 藍星 — 出發倒數';
 
     setTimeout(() => {
       busy = false;
@@ -140,10 +181,13 @@
     $('#prev').addEventListener('click', () => goTo(current > 1 ? current - 1 : 0));
     $('#next').addEventListener('click', () => goTo(current < T.days.length ? current + 1 : 0));
     $$('[data-lock]').forEach((b) => b.addEventListener('click', () => T.toast(T.lockedText(), b)));
+    $('#mplanet').addEventListener('click', () => goTo(10 + current));
+    $('#wake').addEventListener('click', () => goTo(current - 10));
 
     // 鍵盤：Esc 回首頁，左右鍵換層
     addEventListener('keydown', (e) => {
       if (!current) return;
+      if (isDream(current)) { if (e.key === 'Escape') goTo(current - 10); return; }
       if (e.key === 'Escape') goTo(0);
       if (e.key === 'ArrowRight') goTo(current < T.days.length ? current + 1 : 0);
       if (e.key === 'ArrowLeft') goTo(current - 1);
@@ -167,7 +211,15 @@
     stage.classList.add('ready');
     const page = pageFromHash();
 
-    if (page) {                                     // 直接開 #day3 之類的連結：跳過開場
+    if (isDream(page)) {                            // 直接開 #dream2：跳過開場
+      $('#intro').remove();
+      current = page;
+      home.hidden = true;
+      T.fillDream(page - 10);
+      T.dreamBg(true, 1);
+      dream.hidden = false;
+      T.dreamIn();
+    } else if (page) {                              // 直接開 #day3 之類的連結：跳過開場
       $('#intro').remove();
       current = page;
       home.hidden = true;
@@ -183,6 +235,8 @@
   }
 
   T.drawScene($('#bg'));
+  T.drawDream($('#dreambg'));
+  $('#dreambg').hidden = true;
   buildDayList();
   bindEvents();
   paintCountdown();

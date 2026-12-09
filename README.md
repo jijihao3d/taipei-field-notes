@@ -18,7 +18,9 @@ taipei-field-notes/
 │  ├─ ui.js          共用小工具（動畫、提示、假字）
 │  ├─ scene.js       背景場景（星空、木星、土星、地面、計程車）
 │  ├─ countdown.js   倒數計算（台北時間）
+│  ├─ coords.js      右上遙測座標（預告期只到台北精度）
 │  ├─ chapter.js     章節頁內容與進場動畫
+│  ├─ dream.js       夢中夢（神秘行星入口與獨立頁）
 │  ├─ intro.js       開場動畫時間軸
 │  └─ main.js        啟動、縮放、換頁、事件
 └─ assets/
@@ -34,6 +36,8 @@ taipei-field-notes/
 |---|---|
 | 四層的名字、描述、模糊卡片數 | `js/config.js` 的 `days` |
 | 出發日 | `js/config.js` 的 `trip` |
+| 夢中夢：哪幾層有神秘行星、行星位置 | `js/config.js` 的 `night` |
+| 右上座標的顯示與輪播秒數 | `js/config.js` 的 `coords`（不能放真實座標） |
 | 點到鎖住的東西時的提示字 | `js/config.js` 的 `lockedMessage` |
 | 首頁標題（聖誕假期／台北 藍星）、副標 | `index.html` 的 `.ttl`、`.strip` |
 | 行星自轉速度 | `css/scene.css` 的 `.spin-jup`、`.spin-sat`；環的速度在 `js/scene.js` 的 `ringSpeed` |
@@ -60,7 +64,7 @@ VS Code 推送時不會被帶上 GitHub。repo 是公開的，**不要把它移�
 ## 在自己電腦上看
 
 直接雙擊 `index.html` 就能開（不需要安裝任何東西）。
-要看某一天：網址後面加 `#day1`～`#day4`。
+要看某一天：網址後面加 `#day1`～`#day4`；夢中夢是 `#dream1`～`#dream3`。
 
 ## 上線（GitHub Pages）
 

@@ -30,6 +30,8 @@
 
   <!-- ① 背景場景：由 js/scene.js 畫進來 -->
   <div id="bg"></div>
+  <!-- ①-2 夢中夢的背景（平常隱藏） -->
+  <div id="dreambg" aria-hidden="true"></div>
 
   <!-- ② 底片質感（暖色、網點、噪點、暗角、閃爍） -->
   <div id="film" aria-hidden="true">
@@ -38,16 +40,21 @@
 
   <!-- ③ 首頁 -->
   <main id="home" class="view">
+    <!-- 上排儀表：左邊「解鎖倒數」任務時鐘，右邊遙測座標（js/coords.js） -->
     <div class="top">
-      <div class="tagwrap">
-        <div class="paper tag bob" id="tag" data-in>出發倒數</div>
-        <div class="mono tick smoke" data-in>今天還剩 <b id="tick">--:--:--</b></div>
+      <div class="mono clock" id="clock" data-in>
+        <span class="c-label">UNLOCK · 12/25 00:00</span>
+        <span class="c-time" id="clockTime">T–00:00:00:00</span>
+        <span class="c-unit" aria-hidden="true"><b></b><i><span>天</span></i><i><span>時</span></i><i><span>分</span></i><i><span>秒</span></i></span>
       </div>
-      <div class="mono brand" data-in>TAIPEI / FIELD NOTES<br>12/25–28</div>
+      <div class="mono coord" id="coord" data-in aria-hidden="true"></div>
+      <span class="sr">座標 12/25 解鎖</span>
     </div>
 
+    <!-- 主資訊：出發倒數 15 天。貼紙、數字、換頁時間綁成一組 -->
     <div class="hero">
       <div class="numwrap" data-in>
+        <div class="paper tag bob" id="tag">出發倒數</div>
         <span id="num" class="soft" aria-live="polite">--</span>
         <span id="unit" class="paper daytag bob">天</span>
       </div>
@@ -56,14 +63,16 @@
     </div>
 
     <!-- 四天列表：由 js/main.js 依照 js/config.js 產生 -->
-    <div class="smoke list" id="dayList" aria-label="四天章節" data-in></div>
+    <div class="listwrap" data-in>
+      <div class="smoke list" id="dayList" aria-label="四天章節"></div>
+    </div>
   </main>
 
   <!-- ④ 章節頁（四天共用一個版面，內容由 js/chapter.js 填入） -->
   <section id="chap" class="view" hidden aria-live="polite">
     <div class="top">
       <button type="button" class="paper back" id="back" data-cin>← 回到地面</button>
-      <div class="mono cdate" id="cdate" data-cin></div>
+      <div class="mono coord" id="ccoord" data-cin aria-hidden="true"></div>
     </div>
     <div class="cscroll" id="cscroll">
       <div class="chero">
@@ -71,6 +80,8 @@
         <span class="paper layer bob" id="clayer" data-cin></span>
         <h1 class="ctitle" id="ctitle"></h1>
         <p class="mood" id="cmood" data-cin></p>
+        <!-- 神秘行星：藏在每一層的某個角落，點了進入夢中夢（位置在 js/config.js 的 night.planets） -->
+        <button type="button" class="mplanet" id="mplanet" aria-label="一顆奇怪的行星" hidden></button>
       </div>
       <div class="smoke cards" id="cards" data-cin></div>
       <div class="mono unlock" data-cin>完整行程 12/25 00:00 解鎖</div>
@@ -81,7 +92,24 @@
     </div>
   </section>
 
-  <!-- ⑤ 底部分頁（預告期間只有「今天」能用） -->
+  <!-- ⑤ 夢中夢：從神秘行星進來的獨立頁（內容由 js/dream.js 填入） -->
+  <section id="dreamv" class="view" hidden aria-live="polite">
+    <div class="top">
+      <button type="button" class="paper back" id="wake" data-din>↑ 醒來</button>
+      <div class="mono coord dcoord" data-din aria-hidden="true">
+        <span class="c-label">?? · 夢裡沒有座標</span><span>N ??°??′??″</span><span>E ???°??′??″</span>
+      </div>
+    </div>
+    <div class="dbody">
+      <div class="mono dsub" data-din>第 ? 層之下・隨時可以醒來</div>
+      <h1 class="dtitle" data-din>夢中夢</h1>
+      <p class="dmood blur" id="dmood" data-din aria-hidden="true"></p>
+      <span class="sr">內容 12/25 解鎖</span>
+      <div class="nights" id="nights" data-din></div>
+    </div>
+  </section>
+
+  <!-- ⑥ 底部分頁（預告期間只有「今天」能用） -->
   <nav class="smoke" aria-label="主要分頁" id="nav">
     <button type="button" aria-current="page" class="paper" id="tabHome">今天</button>
     <button type="button" class="locked" data-lock>探索<span class="lk">12/25</span></button>
@@ -89,7 +117,7 @@
     <button type="button" class="locked" data-lock>資訊<span class="lk">12/25</span></button>
   </nav>
 
-  <!-- ⑥ 轉場用的元件 -->
+  <!-- ⑦ 轉場用的元件 -->
   <div id="dive" class="paper" aria-hidden="true"><span class="dl" id="dl"></span><span class="dm">下潛中 ↓</span></div>
   <div id="toast" class="paper" role="status"></div>
   <div id="intro">
@@ -104,7 +132,9 @@
 <script src="js/ui.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/countdown.js"></script>
+<script src="js/coords.js"></script>
 <script src="js/chapter.js"></script>
+<script src="js/dream.js"></script>
 <script src="js/intro.js"></script>
 <script src="js/main.js"></script>
 </body>
