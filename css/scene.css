@@ -1,0 +1,47 @@
+/* ============================================================
+ * scene.css ── 背景場景的循環動畫＋底片質感
+ * 場景本身由 js/scene.js 畫出來
+ * ============================================================ */
+
+#bg { position: absolute; inset: 0; transform-origin: 20% 28%; will-change: transform; }
+#bg svg { width: 100%; height: 100%; display: block; }
+
+/* 行星視差漂移 */
+@keyframes px1 { 0%,100% { transform: translate(0,0); }  50% { transform: translate(6px,-4px); } }
+@keyframes px2 { 0%,100% { transform: translate(0,0); }  50% { transform: translate(-10px,6px); } }
+/* 土星搖擺 */
+@keyframes wob { 0%,100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.2deg); } }
+/* 道路中線往前跑 */
+@keyframes dash { to { stroke-dashoffset: -30; } }
+/* 流星（9 秒出現一次） */
+@keyframes shoot { 0%,86%,100% { opacity: 0; transform: translate(0,0); } 88% { opacity: 1; } 94% { opacity: 0; transform: translate(-140px,28px); } }
+/* 計程車顛簸 */
+@keyframes bump { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
+
+.px1   { animation: px1 26s ease-in-out infinite; }
+.px2   { animation: px2 34s ease-in-out infinite; }
+.wob   { animation: wob 12s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.tw    { animation: tw 3.4s ease-in-out infinite; }
+.tw:nth-child(2n) { animation-delay: 1.3s; }
+.dash  { animation: dash .9s linear infinite; }
+.shoot { animation: shoot 9s linear infinite; opacity: 0; }
+.bump  { animation: bump .5s ease-in-out infinite; }
+
+/* ---------- 底片質感 ---------- */
+#film { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#film .warm  { position: absolute; inset: 0; background: #F2C88E; opacity: .12; mix-blend-mode: multiply; }
+#film .half  { position: absolute; inset: 0; opacity: .35;
+               background-image: radial-gradient(circle, rgba(0,0,0,.18) .7px, transparent 1.1px); background-size: 4px 4px; }
+#film .grain { position: absolute; inset: -60px; background: url(../assets/noise.png); opacity: .22;
+               mix-blend-mode: overlay; animation: grain .6s steps(1) infinite; }
+#film .vig   { position: absolute; inset: 0; background: radial-gradient(75% 70% at 50% 45%, transparent 60%, rgba(0,0,0,.45)); }
+#film .flick { position: absolute; inset: 0; background: #000; opacity: 0; animation: flick 5s steps(1) infinite; }
+
+/* 噪點每 0.1 秒跳一個位置 */
+@keyframes grain {
+  0%  { transform: translate(0,0); }        17% { transform: translate(-37px,21px); }
+  33% { transform: translate(18px,-44px); } 50% { transform: translate(-12px,9px); }
+  67% { transform: translate(41px,30px); }  83% { transform: translate(-25px,-17px); }
+}
+/* 放映機偶爾閃一下 */
+@keyframes flick { 0%,100% { opacity: 0; } 7% { opacity: .05; } 8% { opacity: 0; } 53% { opacity: .035; } 54% { opacity: 0; } }

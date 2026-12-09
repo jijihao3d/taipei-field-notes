@@ -1,0 +1,28 @@
+/* ============================================================
+ * intro.css ── 開場畫面、下潛轉場條、提示貼紙
+ * 動畫的時間軸寫在 js/intro.js 和 js/chapter.js
+ * ============================================================ */
+
+/* 開場：黑底打字 */
+#intro { position: absolute; inset: 0; z-index: 20; background: var(--ink);
+         display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+#intro .l1   { font: 700 14px 'Space Mono', monospace; letter-spacing: .16em; min-height: 20px; }
+#intro .l2   { font: 400 11px 'Space Mono', monospace; letter-spacing: .2em; color: var(--sub); min-height: 16px; }
+#intro .cur  { display: inline-block; width: 8px; height: 14px; background: var(--gold); vertical-align: -2px; margin-left: 3px;
+               animation: tw .7s steps(1) infinite; }
+#intro .skip { position: absolute; bottom: 40px; left: 0; right: 0; text-align: center;
+               font: 400 10px 'Space Mono', 'Noto Sans TC', monospace; color: rgba(243,230,204,.5); letter-spacing: .1em; }
+
+/* 進入章節時橫切過畫面的剪紙條（上下是撕紙邊） */
+#dive { position: absolute; left: -20px; right: -20px; top: 44%; z-index: 7; height: 64px;
+        display: flex; align-items: center; justify-content: center; gap: 14px;
+        opacity: 0; pointer-events: none;
+        clip-path: polygon(0 8%,4% 0,9% 10%,15% 2%,22% 9%,30% 1%,38% 8%,47% 0,55% 9%,63% 2%,71% 10%,79% 1%,87% 8%,94% 0,100% 7%,
+                           100% 92%,95% 100%,88% 90%,80% 99%,72% 91%,64% 100%,56% 92%,48% 100%,40% 90%,32% 99%,24% 91%,16% 100%,9% 92%,3% 100%,0 93%); }
+#dive .dl { font: 900 22px 'Noto Serif TC', serif; letter-spacing: .2em; }
+#dive .dm { font: 700 11px 'Space Mono', monospace; letter-spacing: .1em; }
+
+/* 「12/25 解鎖」提示貼紙 */
+#toast { position: absolute; left: 50%; bottom: calc(var(--navh) + 14px); z-index: 8;
+         padding: 8px 16px; background: var(--orange); color: #1A1410; font-size: 14px; font-weight: 900;
+         white-space: nowrap; opacity: 0; pointer-events: none; transform: translateX(-50%); }

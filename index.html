@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0C0A10">
+  <title>TAIPEI / FIELD NOTES — 出發倒數</title>
+
+  <!-- 分享到 LINE / FB 時的預覽。og:image 上線後要換成完整網址 -->
+  <meta name="description" content="12/25–28 台北四天三夜。四層夢境，12/25 開始下潛。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="TAIPEI / FIELD NOTES — 出發倒數">
+  <meta property="og:description" content="12/25–28 台北四天三夜。四層夢境，12/25 開始下潛。">
+  <meta property="og:image" content="https://jijihao3d.github.io/taipei-field-notes/assets/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/favicon.svg">
+
+  <!-- 字體：Noto Serif TC（標題）、Noto Sans TC（內文）、Fraunces（大數字）、Space Mono（標籤） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&family=Noto+Sans+TC:wght@400;500;700;900&family=Fraunces:opsz,wght,SOFT@9..144,700..900,0..100&family=Space+Mono:wght@400;700&display=swap">
+
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/scene.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/intro.css">
+</head>
+<body>
+<div id="stage">
+
+  <!-- ① 背景場景：由 js/scene.js 畫進來 -->
+  <div id="bg"></div>
+
+  <!-- ② 底片質感（暖色、網點、噪點、暗角、閃爍） -->
+  <div id="film" aria-hidden="true">
+    <div class="warm"></div><div class="half"></div><div class="grain"></div><div class="vig"></div><div class="flick"></div>
+  </div>
+
+  <!-- ③ 首頁 -->
+  <main id="home" class="view">
+    <div class="top">
+      <div class="tagwrap">
+        <div class="paper tag bob" id="tag" data-in>出發倒數</div>
+        <div class="mono tick smoke" data-in>距離換頁 <b id="tick">--:--:--</b></div>
+      </div>
+      <div class="mono brand" data-in>TAIPEI / FIELD NOTES<br>12/25–28</div>
+    </div>
+
+    <div class="hero">
+      <div class="numwrap" data-in>
+        <span id="num" class="soft" aria-live="polite">--</span>
+        <span id="unit" class="paper daytag bob">天</span>
+      </div>
+      <h1 class="ttl" data-in>台北四天三夜</h1>
+      <div class="paper strip mono" data-in>四層夢境・12/25 開始下潛</div>
+    </div>
+
+    <!-- 四天列表：由 js/main.js 依照 js/config.js 產生 -->
+    <div class="smoke list" id="dayList" aria-label="四天章節" data-in></div>
+  </main>
+
+  <!-- ④ 章節頁（四天共用一個版面，內容由 js/chapter.js 填入） -->
+  <section id="chap" class="view" hidden aria-live="polite">
+    <div class="top">
+      <button type="button" class="paper back" id="back" data-cin>← 回到地面</button>
+      <div class="mono cdate" id="cdate" data-cin></div>
+    </div>
+    <div class="cscroll" id="cscroll">
+      <div class="chero">
+        <span class="soft cnum" id="cnum" data-cin aria-hidden="true"></span>
+        <span class="paper layer bob" id="clayer" data-cin></span>
+        <h1 class="ctitle" id="ctitle"></h1>
+        <p class="mood" id="cmood" data-cin></p>
+      </div>
+      <div class="smoke cards" id="cards" data-cin></div>
+      <div class="mono unlock" data-cin>完整行程 12/25 00:00 解鎖</div>
+      <div class="pn" data-cin>
+        <button type="button" class="paper tk" id="prev"></button>
+        <button type="button" class="paper tk nx" id="next"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑤ 底部分頁（預告期間只有「今天」能用） -->
+  <nav class="smoke" aria-label="主要分頁" id="nav">
+    <button type="button" aria-current="page" class="paper" id="tabHome">今天</button>
+    <button type="button" class="locked" data-lock>探索<span class="lk">12/25</span></button>
+    <button type="button" class="locked" data-lock>記帳<span class="lk">12/25</span></button>
+    <button type="button" class="locked" data-lock>資訊<span class="lk">12/25</span></button>
+  </nav>
+
+  <!-- ⑥ 轉場用的元件 -->
+  <div id="dive" class="paper" aria-hidden="true"><span class="dl" id="dl"></span><span class="dm">下潛中 ↓</span></div>
+  <div id="toast" class="paper" role="status"></div>
+  <div id="intro">
+    <div class="l1"><span id="i1"></span><span class="cur"></span></div>
+    <div class="l2" id="i2"></div>
+    <div class="skip">點一下略過</div>
+  </div>
+</div>
+
+<!-- 程式（順序不能換：後面的檔案會用到前面的東西） -->
+<script src="js/config.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/countdown.js"></script>
+<script src="js/chapter.js"></script>
+<script src="js/intro.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+# TAIPEI / FIELD NOTES — 出發倒數預告頁
+
+2026/12/25–28 台北四天三夜的預告網頁。視覺是 S5.1「復古太空拼貼」。
+預告期間只有首頁和四個章節能看，行程內容全部模糊，12/25 換成正式版。
+
+## 資料夾
+
+```
+taipei-field-notes/
+├─ index.html        網頁骨架（版面上有哪些東西）
+├─ css/
+│  ├─ tokens.css     顏色、字體、剪紙／玻璃材質 ← 換配色改這裡
+│  ├─ scene.css      背景的循環動畫、底片質感
+│  ├─ layout.css     首頁、章節頁、底部分頁的排版
+│  └─ intro.css      開場、下潛剪紙條、提示貼紙
+├─ js/
+│  ├─ config.js      ★ 行程設定：出發日、四層夢境的名字與描述
+│  ├─ ui.js          共用小工具（動畫、提示、假字）
+│  ├─ scene.js       背景場景（星空、木星、土星、地面、計程車）
+│  ├─ countdown.js   倒數計算（台北時間）
+│  ├─ chapter.js     章節頁內容與進場動畫
+│  ├─ intro.js       開場動畫時間軸
+│  └─ main.js        啟動、縮放、換頁、事件
+└─ assets/
+   ├─ jupiter.webp   木星圖
+   ├─ noise.png      噪點材質
+   ├─ favicon.svg    分頁小圖示
+   └─ og.jpg         分享到 LINE / FB 的預覽圖
+```
+
+## 常見修改
+
+| 想改什麼 | 去哪裡 |
+|---|---|
+| 四層的名字、描述、模糊卡片數 | `js/config.js` 的 `days` |
+| 出發日 | `js/config.js` 的 `trip` |
+| 點到鎖住的東西時的提示字 | `js/config.js` 的 `lockedMessage` |
+| 首頁標題、副標 | `index.html` 的 `.ttl`、`.strip` |
+| 顏色 | `css/tokens.css` 的 `:root` |
+| 開場動畫節奏 | `js/intro.js`（檔案開頭有時間軸說明） |
+| 進章節的動畫 | `js/chapter.js` 的 `chapterIn` |
+| 背景構圖 | `js/scene.js` 的 `drawScene` |
+
+> ⚠️ 預告期間不要把真的地點寫進任何檔案。網頁原始碼誰都看得到，模糊只是視覺效果。
+> 模糊區的字是 `ui.js` 的 `fakeText` 產生的假字。
+
+## 在自己電腦上看
+
+直接雙擊 `index.html` 就能開（不需要安裝任何東西）。
+要看某一天：網址後面加 `#day1`～`#day4`。
+
+## 上線（GitHub Pages）
+
+1. 把整個資料夾推到 GitHub repo（Public）。
+2. repo 的 **Settings → Pages**：Source 選 `Deploy from a branch`，分支 `main`、資料夾 `/ (root)`，按 Save。
+3. 一兩分鐘後網址是 `https://jijihao3d.github.io/<repo 名稱>/`。
+4. `index.html` 裡 `og:image` 的網址要跟 repo 名稱一致，分享時才會出現預覽圖。
+
+## 規則
+
+- 字體：Noto Serif TC（標題）、Noto Sans TC（內文）、Fraunces（大數字）、Space Mono（標籤）
+- 色票：太空黑 `#0C0A10`、剪紙米白 `#F3E6CC`、橘 `#E8742A`、鏽紅 `#B04A2A`、金 `#E8B530`
+- 使用者開啟「減少動態效果」時，所有動畫會關掉（`ui.js` 的 `T.reduced`）
+- 沒有建置步驟、沒有套件，所有檔案都是原始碼
