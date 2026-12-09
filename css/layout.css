@@ -12,14 +12,9 @@
 #home { padding-top: 44px; }
 
 /* 上排儀表：左邊任務時鐘（到 12/25 00:00 解鎖）、右邊遙測座標 */
-.clock, .coord { padding: 5px 9px; border-radius: 8px; background: rgba(12,10,16,.62); }   /* 儀表底板：壓在木星亮面上也看得清 */
 .clock { display: flex; flex-direction: column; line-height: 14px; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
 .clock .c-label { font-size: 9px; color: rgba(243,230,204,.65); letter-spacing: .06em; }
 .clock .c-time  { font-size: 15px; line-height: 20px; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; }
-.clock .c-unit  { font-family: 'Space Mono', monospace; font-size: 15px; line-height: 12px; color: rgba(243,230,204,.55); white-space: nowrap; }
-.clock .c-unit b { display: inline-block; width: 2ch; }                                     /* 對齊「T–」 */
-.clock .c-unit i { display: inline-block; width: 2ch; margin-right: 1ch; text-align: center; font-style: normal; }
-.clock .c-unit span { font-family: 'Noto Sans TC', sans-serif; font-size: 9px; }            /* 天 時 分 秒 對齊在每組數字下面 */
 .coord { display: flex; flex-direction: column; align-items: flex-end; font-size: 10px; line-height: 14px;
          color: var(--gold); font-variant-numeric: tabular-nums; white-space: pre; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
 .coord .m { display: inline-block; width: 1ch; height: .75em; margin: 0 .5px; vertical-align: -.05em; background: rgba(232,181,48,.38); }
