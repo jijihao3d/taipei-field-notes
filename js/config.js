@@ -29,9 +29,9 @@ window.TFN = {
   days: [
     { n: '01', date: '12/25（五）', layer: '第一層', name: '港之夢',   hue: 195, cards: 1,
       mood: '霧裡的港口，聲音會從地底傳上來。' },
-    { n: '02', date: '12/26（六）', layer: '第二層', name: '城南之夢', hue: 290, cards: 1,
+    { n: '02', date: '12/26（六）', layer: '第二層', name: '南之夢',   hue: 290, cards: 1,
       mood: '記憶被收在牆裡，夜裡有一場只開一次的演出。' },
-    { n: '03', date: '12/27（日）', layer: '第三層', name: '老城之夢', hue: 0,   cards: 3,
+    { n: '03', date: '12/27（日）', layer: '第三層', name: '城之夢',   hue: 0,   cards: 3,
       mood: '紅磚漂在雲上，午後的時間會融化。' },
     { n: '04', date: '12/28（一）', layer: '第四層', name: '山之夢',   hue: 95,  cards: 3,
       mood: '爬到最高的地方，就能看見整座城的形狀，然後醒來。' },
