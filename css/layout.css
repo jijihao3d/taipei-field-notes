@@ -328,3 +328,7 @@ nav button.locked { color: rgba(243,230,204,.45); }
 .lsum { margin-top: 16px; }
 .lstatus:empty { min-height: 0; margin: 0; }
 .drow.ping .fk[data-tags] { color: var(--cream); }
+#explore .top { flex-direction: column; align-items: flex-start; gap: 6px; }
+#xback[hidden] { display: none; }
+.stop.flash { animation: flash 1.6s ease-out; }
+@keyframes flash { 0%, 30% { background: rgba(232,181,48,.35); } 100% { background: transparent; } }
