@@ -23,6 +23,9 @@
 /* 大數字區：會依螢幕高度自動縮放（見 main.js 的 fitNumber） */
 .hero { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 20px 16px; }
 .numwrap { position: relative; align-self: flex-start; margin-top: 34px; }
+/* 螢幕太矮：貼紙移到數字右上（js/main.js 的 fitNumber 會加 .tight） */
+.numwrap.tight { margin-top: 0; }
+.numwrap.tight .tag { left: auto; right: -46px; top: 4px; }
 /* 「出發倒數」貼在大數字左上，讀起來是「出發倒數 15 天」 */
 .tag  { --r: -4deg; position: absolute; left: 0; top: -30px; z-index: 1; padding: 3px 12px;
         font-family: 'Noto Serif TC', serif; font-size: 15px; font-weight: 900; letter-spacing: .3em; }
@@ -137,3 +140,215 @@ nav .lk { font-family: 'Space Mono', monospace; font-size: 9px; color: var(--sub
   0%, 100% { text-shadow: -2px 0 rgba(240,107,168,.75), 2px 0 rgba(90,208,255,.6); }
   50%      { text-shadow: 2px 0 rgba(240,107,168,.75), -2px 0 rgba(90,208,255,.6); }
 }
+
+
+/* ============ 已公開的時間軸（章節頁） ============ */
+.draft { --r: -6deg; position: absolute; left: 184px; top: 112px; padding: 1px 8px; font: 900 12px/18px 'Noto Serif TC', serif;
+         letter-spacing: .2em; transform: rotate(var(--r)); background: var(--gold); }
+.draft[hidden] { display: none; }
+#chap.open .mplanet { z-index: 3; }
+
+.real { margin: 18px 0 0; }
+.real[hidden] { display: none; }
+.cards[hidden], .unlock[hidden] { display: none; }
+
+/* 今天的固定時間：貼紙並排 */
+.anchors { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 12px; }
+.anc { padding: 3px 10px; font-size: 11px; font-weight: 700; transform: rotate(-1.5deg); }
+.anc:nth-child(2) { transform: rotate(1.2deg); background: var(--gold); }
+
+.tl { margin: 0 16px; padding: 4px 14px 4px 10px; border-radius: 14px; }
+.stop { position: relative; display: grid; grid-template-columns: 26px minmax(0,1fr); gap: 6px; padding: 12px 0; }
+.stop + .stop { border-top: 1px solid var(--line); }
+
+/* 左邊的圓圈：點了表示「去過了」 */
+.chk { width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; border: 2px solid rgba(243,230,204,.55); position: relative; }
+.chk[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); }
+.chk[aria-pressed="true"]::after { content: ''; position: absolute; left: 5px; top: 1px; width: 5px; height: 10px;
+                                   border: solid #1A1410; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.stop.done .sname, .stop.done .snote { opacity: .5; }
+
+.sbody  { min-width: 0; }
+.stime  { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; line-height: 18px; color: var(--gold); font-variant-numeric: tabular-nums; }
+.sbadge { padding: 0 6px; border: 1px solid rgba(243,230,204,.45); border-radius: 3px; font-size: 9px; line-height: 15px; color: var(--sub); }
+.pend   { padding: 0 6px; border: 1.5px dashed var(--orange); border-radius: 3px; font: 700 9px/14px 'Space Mono', 'Noto Sans TC', monospace; color: var(--orange); transform: rotate(-3deg); display: inline-block; margin-left: 6px; }
+.stime .pend { margin-left: 0; }
+.sname  { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; width: 100%; margin-top: 2px;
+          font: 700 17px/24px 'Noto Serif TC', serif; }
+.tw     { flex: none; font: 400 14px/1 'Space Mono', monospace; color: var(--gold); }
+.snote  { font-size: 12px; line-height: 19px; color: var(--sub); margin-top: 2px; }
+.stay   { display: inline-block; margin-right: 6px; padding: 0 5px; background: rgba(243,230,204,.14); border-radius: 3px; font-size: 11px; }
+
+/* 固定時間那一站：橘色條＋粗體時間 */
+.s-anchor { margin: 0 -14px 0 -10px; padding-left: 10px; padding-right: 14px; background: linear-gradient(90deg, rgba(232,116,42,.28), rgba(232,116,42,0) 80%);
+            box-shadow: inset 3px 0 0 var(--orange); }
+.s-anchor .stime { font-size: 14px; font-weight: 700; }
+.s-anchor .sbadge { background: var(--orange); border-color: var(--orange); color: #1A1410; font-weight: 700; }
+.s-optional .sname, .s-transfer .sname { font-size: 15px; color: var(--sub); }
+.s-transfer .chk { border-style: dashed; }
+.s-night .sbadge { border-color: var(--pink); color: var(--pink); }
+
+/* 展開的資訊 */
+.sinfo { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: rgba(12,10,16,.45); font-size: 12px; line-height: 19px; }
+.sinfo[hidden] { display: none; }
+.ir { display: grid; grid-template-columns: 34px minmax(0,1fr); gap: 6px; }
+.ir + .ir { margin-top: 4px; }
+.ik { font-size: 10px; color: var(--gold); }
+.lnks { display: flex; gap: 8px; margin-top: 8px; }
+.lnk { padding: 3px 10px; font-size: 12px; font-weight: 700; text-decoration: none; transform: rotate(-1deg); }
+
+.exlink { display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--gold);
+          font-size: 12px; line-height: 18px; color: var(--gold); text-decoration: none; }
+
+/* 晚餐二選一 */
+.meals { margin: 14px 16px 0; padding: 10px 14px 4px; border-radius: 14px; border: 1.5px dashed rgba(243,230,204,.5); background: rgba(12,10,16,.55);
+         backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.mh { display: flex; justify-content: space-between; align-items: baseline; }
+.mh .serif { font-size: 17px; font-weight: 900; }
+.mh .mono  { font-size: 10px; color: var(--gold); }
+.mhint { margin: 4px 0 0; font-size: 12px; line-height: 19px; color: var(--sub); }
+.meal { grid-template-columns: minmax(0,1fr); }
+.meal.alt .sname { font-size: 14px; color: var(--sub); }
+
+
+/* ============ 探索分頁 ============ */
+#explore { padding-top: 44px; }
+.xhead  { display: flex; flex-direction: column; }
+.xtitle { margin: 0; font-size: 44px; line-height: 52px; font-weight: 900; letter-spacing: .1em; text-shadow: 4px 4px 0 var(--rust); }
+.xsub   { font-size: 11px; color: var(--sub); }
+.xdays  { display: flex; gap: 8px; padding: 14px 16px 10px; flex: none; }
+.xdays button { flex: 1; display: flex; flex-direction: column; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px;
+                font: 700 13px/18px 'Noto Serif TC', serif; color: var(--sub); }
+.xdays button span { font: 400 9px/13px 'Space Mono', 'Noto Sans TC', monospace; opacity: .8; }
+.xdays button.paper { color: #1A1410; border-color: transparent; transform: rotate(-1.5deg); }
+
+.xgroup { margin: 0 16px 12px; padding: 12px 14px 4px; border-radius: 14px; }
+.xgh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.xgh h2 { margin: 0; font-size: 17px; line-height: 24px; font-weight: 900; }
+.xslot { flex: none; font-size: 10px; color: var(--gold); }
+.xhint { margin: 2px 0 4px; font-size: 11px; line-height: 17px; color: var(--sub); }
+.xrow { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 10px; padding: 10px 0; }
+.xrow + .xrow { border-top: 1px solid var(--line); }
+.xn { display: flex; flex-direction: column; min-width: 0; }
+.xname  { font-size: 15px; line-height: 21px; font-weight: 700; }
+.xtype  { font-size: 11px; line-height: 17px; color: var(--sub); }
+.xlinks { display: flex; gap: 12px; margin-top: 2px; }
+.xlinks a { font: 400 11px/16px 'Space Mono', 'Noto Sans TC', monospace; color: var(--gold); text-decoration: none; }
+.xadd { flex: none; min-width: 64px; height: 32px; padding: 0 10px; border-radius: 6px; border: 1.5px solid var(--cream);
+        font-size: 12px; font-weight: 700; text-align: center; }
+.xrow.on .xadd { background: var(--gold); border-color: var(--gold); color: #1A1410; }
+.xrow.on .xname::before { content: '★ '; color: var(--gold); }
+.xfoot { margin: 6px 20px 8px; font-size: 10px; line-height: 17px; color: var(--sub); text-align: center; }
+.xfoot a { color: var(--gold); }
+nav button { color: var(--cream); }
+nav button.paper { color: #1A1410; }
+nav button.paper .lk { color: #5A4A38; }
+
+
+/* ============ 記帳分頁 ============ */
+#ledger { padding-top: 44px; }
+#ledger .top { align-items: center; }
+.ltabs { display: flex; gap: 14px; }
+.ltabs button { padding: 2px 12px; font: 700 26px/36px "Noto Serif TC", serif; color: #DCCFB6; text-shadow: 0 2px 8px rgba(0,0,0,.9), 2px 2px 0 var(--ink); }
+.ltabs button.paper { text-shadow: none; }
+.ltabs button.paper { font-weight: 900; color: #1A1410; transform: rotate(-3deg); }
+.lmebtn { height: 32px; padding: 0 14px; border-radius: 16px; font-size: 12px; }
+.lstatus { min-height: 18px; margin: 8px 20px 0; font-size: 10px; line-height: 16px; color: var(--sub); flex: none; }
+.lstatus.s-ok { color: rgba(220,207,182,.6); }
+.lstatus.s-offline, .lstatus.s-nourl, .lstatus.s-error, .lstatus.s-pass { color: var(--orange); }
+
+/* 金額：一塊看得出「可以輸入」的格子 */
+.lamount { display: block; margin: 4px 16px 0; padding: 10px 14px 6px; border-radius: 14px; cursor: text;
+           background: rgba(12,10,16,.55); border: 1.5px dashed rgba(243,230,204,.6);
+           backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.lamount:focus-within { border: 1.5px solid var(--gold); box-shadow: 0 0 0 3px rgba(232,181,48,.2); }
+.lq { display: flex; align-items: baseline; gap: 8px; font-size: 14px; font-weight: 900; }
+.lq em { font: 400 11px 'Noto Sans TC', sans-serif; font-style: normal; color: var(--gold); }
+.lamount:focus-within .lq em { visibility: hidden; }
+.lfield { display: flex; align-items: baseline; gap: 8px; }
+.lfield .mono { font-size: 13px; color: #E8A060; }
+.lamount input { flex: 1; min-width: 0; font-size: 64px; line-height: 72px; letter-spacing: -.03em; color: var(--cream); text-shadow: 5px 5px 0 var(--rust); }
+.lamount input::placeholder { color: rgba(243,230,204,.28); text-shadow: none; }
+input { font: inherit; color: inherit; background: none; border: 0; padding: 0; outline: none; }
+.lk2 { flex: none; width: 62px; font-size: 12px; font-weight: 700; letter-spacing: .05em; white-space: nowrap; }
+.lbox { margin: 10px 16px 0; padding: 4px 16px; border-radius: 14px; }
+.litem { display: flex; align-items: center; height: 46px; border-bottom: 1px solid rgba(243,230,204,.5); }
+.litem input { width: 100%; font: 700 17px 'Noto Serif TC', serif; }
+.litem input::placeholder { color: rgba(243,230,204,.4); font-weight: 400; font-size: 14px; }
+.lline { display: grid; grid-template-columns: 62px minmax(0,1fr); align-items: center; min-height: 58px; }
+.lline + .lline { border-top: 1px solid rgba(243,230,204,.3); }
+.lline .serif { font-size: 12px; font-weight: 700; letter-spacing: .3em; }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.chip { width: 44px; height: 44px; border-radius: 50%; text-align: center; font: 900 18px/40px 'Noto Serif TC', serif;
+        border: 1.5px solid rgba(243,230,204,.6); color: #CFC2A8; }
+.chip.on { background: var(--cream); color: #1A1410; border-color: var(--cream); box-shadow: 3px 4px 0 rgba(0,0,0,.45); }
+#lpayer .chip.on, #lme .chip.on { background: var(--orange); border-color: var(--orange); }
+.chipall { font-size: 10px; color: var(--gold); padding: 4px; }
+.lper { min-height: 16px; margin: 6px 20px 0; font-size: 11px; color: var(--gold); text-align: right; }
+.ladd { --r: -2deg; display: block; width: 250px; height: 50px; margin: 6px auto 0; background: var(--orange); text-align: center;
+        font: 900 18px/50px 'Noto Serif TC', serif; letter-spacing: .5em; text-indent: .5em; }
+
+.lempty { margin: 18px 20px; font-size: 12px; color: var(--sub); text-align: center; }
+.lday { display: flex; justify-content: space-between; margin: 18px 22px 6px; font-size: 11px; color: var(--gold); }
+.lrows { margin: 0 16px; padding: 2px 14px; border-radius: 14px; }
+.lrow { padding: 10px 0; }
+.lrow + .lrow { border-top: 1px solid rgba(243,230,204,.3); }
+.lr1 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.lr1 .serif { font-size: 15px; font-weight: 700; min-width: 0; }
+.lr1 .mono { flex: none; font-size: 13px; }
+.lr2 { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 11px; line-height: 16px; color: var(--sub); }
+.lr2 b { color: var(--orange); font-weight: 700; }
+.lrow.pending { opacity: .75; }
+.ldel { margin-left: auto; padding: 2px 6px; font-size: 10px; color: rgba(220,207,182,.6); }
+.ldel[data-armed="1"] { color: var(--orange); font-weight: 700; }
+
+/* 結算 */
+.ltotal { display: flex; flex-direction: column; padding: 6px 20px 12px; }
+.ltotal .mono { font-size: 11px; color: var(--sub); }
+.ltotal .soft { font-size: 56px; line-height: 64px; text-shadow: 5px 5px 0 var(--rust); }
+.lhead, .lper4 { display: grid; grid-template-columns: 1fr 78px 78px 64px; gap: 4px; align-items: baseline; padding: 8px 0; }
+.lhead { font-size: 9px; color: var(--sub); padding-bottom: 2px; }
+.lhead span, .lper4 .mono { text-align: right; }
+.lper4 + .lper4 { border-top: 1px solid rgba(243,230,204,.3); }
+.lper4 .serif { font-size: 15px; font-weight: 700; }
+.lper4 .mono { font-size: 11px; }
+.lper4 .pos { color: var(--gold); }
+.lper4 .neg { color: var(--orange); }
+.lsub { margin: 20px 20px 8px; font-size: 17px; font-weight: 900; }
+.lmove { display: grid; grid-template-columns: auto 24px auto 1fr; align-items: center; gap: 6px; margin: 0 20px 10px; padding: 10px 14px; transform: rotate(-1deg); }
+.lmove:nth-of-type(even) { transform: rotate(.8deg); }
+.lmove .serif { font-size: 16px; font-weight: 900; }
+.lmove .arrow { text-align: center; color: var(--rust); font-weight: 900; }
+.lmove .soft { text-align: right; font-size: 20px; }
+.lnote { margin: 10px 20px; font-size: 10px; color: var(--sub); }
+
+/* 第一次：登船手續 */
+.lgate { margin: 24px 16px 0; padding: 18px 16px; border-radius: 14px; }
+.lgate h2 { margin: 0; font-size: 22px; font-weight: 900; }
+.lgate p { margin: 6px 0 14px; font-size: 13px; color: var(--sub); }
+.lpass { display: flex; flex-direction: column; gap: 4px; margin-top: 16px; font-size: 12px; color: var(--sub); }
+.lpass input { height: 42px; padding: 0 12px; border: 1.5px solid rgba(243,230,204,.6); border-radius: 8px; font: 700 16px 'Space Mono', 'Noto Sans TC', monospace; color: var(--cream); }
+.lgate .ladd { margin-top: 18px; }
+.lstatus a { color: var(--gold); }
+
+/* 修改／刪除 */
+.ledit { display: flex; justify-content: space-between; align-items: center; margin: 0 16px 8px; padding: 6px 12px; font-size: 13px; background: var(--gold); transform: rotate(-1deg); }
+.ledit[hidden] { display: none; }
+.ledit b { font-family: 'Noto Serif TC', serif; }
+.ledit button { padding: 4px 8px; font-size: 12px; font-weight: 700; text-decoration: underline; }
+.ladd.save { background: var(--gold); letter-spacing: .2em; text-indent: .2em; }
+.lr2 { justify-content: space-between; }
+.lacts { flex: none; display: flex; gap: 2px; }
+.ledbtn, .ldel { margin: 0; padding: 4px 8px; font-size: 11px; color: rgba(220,207,182,.75); border-radius: 4px; }
+.ledbtn { color: var(--gold); }
+.lrow.editing { margin: 0 -14px; padding-left: 14px; padding-right: 14px; background: rgba(232,181,48,.18); box-shadow: inset 3px 0 0 var(--gold); }
+
+/* 結算頁 */
+.lwarn { margin: -6px 20px 4px; font-size: 10px; color: var(--orange); }
+.lcopy { display: block; margin: 4px 20px 0; width: calc(100% - 40px); height: 40px; border-radius: 20px; font-size: 12px; text-align: center; }
+.lbars { padding: 6px 14px; }
+.lbar { display: grid; grid-template-columns: 44px minmax(0,1fr) 84px; align-items: center; gap: 8px; padding: 6px 0; font-size: 11px; }
+.lbar .track { height: 10px; background: rgba(243,230,204,.12); border-radius: 2px; overflow: hidden; }
+.lbar .track span { display: block; height: 100%; background: var(--orange); }
+.lbar .mono:last-child { text-align: right; }
+.lsub, .ltotal .mono, .lday, .lnote { text-shadow: 0 1px 6px rgba(0,0,0,.95), 0 0 2px rgba(0,0,0,.9); }
