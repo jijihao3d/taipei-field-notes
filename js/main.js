@@ -51,6 +51,7 @@
    * 而且上面的「出發倒數」貼紙不能壓到左上的任務時鐘。 */
   const topIn = (el) => { let y = 0; for (let e = el; e && e !== home; e = e.offsetParent) y += e.offsetTop; return y; };   // 不受動畫 transform 影響的位置
   function fitNumber(tight = false) {
+    if (home.hidden) return;                         // 首頁沒顯示時量不到尺寸，等回到首頁再量
     const num = $('#num'), hero = $('.hero'), wrap = $('.numwrap');
     wrap.classList.toggle('tight', tight);           // tight：螢幕太矮時，貼紙改貼到數字右上，不佔上方空間
     const pad = parseFloat(getComputedStyle(hero).paddingBottom);
@@ -185,7 +186,7 @@
       else { T.fillExplore(next - 20, nextGroup); explore.hidden = false; T.exploreIn(); }
     } else if (isPanel(from)) {                     // 探索／記帳 → 首頁或章節
       await leave(from);
-      if (next === 0) { home.hidden = false; T.fadeIn([...$$('#home [data-in]'), ...$$('#home .drow')], 0, 100); slot = -1; }
+      if (next === 0) { home.hidden = false; fitNumber(); T.fadeIn([...$$('#home [data-in]'), ...$$('#home .drow')], 0, 100); slot = -1; }
       else {
         T.moveBackground(next, 1100);
         T.fillChapter(next);
@@ -208,7 +209,7 @@
       await T.risePlanets(false);                  // 星球沉下去
       await new Promise((r) => setTimeout(r, 60));  // 等背景鏡頭到位，路的起點才量得準
       await T.climbWorld(false);                   // 沿原路往下，翻完內容才浮出
-      if (next === 0) { home.hidden = false; T.fadeIn([...$$('#home [data-in]'), ...$$('#home .drow')], 0, 150); slot = -1; }
+      if (next === 0) { home.hidden = false; fitNumber(); T.fadeIn([...$$('#home [data-in]'), ...$$('#home .drow')], 0, 150); slot = -1; }
       else { T.fillChapter(next); chap.hidden = false; T.chapterIn(0); }
     } else if (from === 0) {                        // 首頁 → 章節：背景推近、剪紙條、內容進場
       T.moveBackground(next, 1300);
@@ -222,7 +223,7 @@
       T.moveBackground(0, 1100);
       await T.fadeOut($$('#chap [data-cin]'));
       chap.hidden = true;
-      home.hidden = false;
+      home.hidden = false; fitNumber();
       T.fadeIn([...$$('#home [data-in]'), ...$$('#home .drow')], 0, 150);
       slot = -1;                                     // 回首頁時座標重新解碼一次
     } else {                                        // 章節 → 章節：左右滑
