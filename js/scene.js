@@ -6,7 +6,7 @@
  *   L-jup     木星（條紋材質 assets/jupiter.webp，會自轉）
  *   L-sat     土星（向量，球面與行星環會轉）
  *   L-fx      流星
- *   L-ground  剪紙地面：草地、遠山、道路、計程車
+ *   L-ground  剪紙地面：草地、遠山、道路、小車
  * 另外：mysteryPlanet（章節頁的神秘行星）、drawDream（夢中夢的倒掛世界）
  * 每一層都有 id，開場動畫（intro.js）會分別讓它們飛進來。
  * ============================================================ */
@@ -61,7 +61,7 @@
   function saturn(id, cx, cy, r, rot = -18) {
     const ringColors = ['#5A3A22', '#C99A62', '#E9CFA0', '#8C6038'];
     const streakColors = ['#2E1C10', '#F4DDB0', '#FFF3D6', '#4A2E18'];
-    const ringSpeed = [70, 56, 44, 34];                      // 秒／圈，外 → 內
+    const ringSpeed = [24, 19, 15, 11];                      // 秒／圈，外 → 內
     const dashes = ['3 .6 1.2 .4 6 .8 .9 .3 1.8 .6 3.4 .4 1 .6',   // 每組加總都是 20，
                     '1.4 .5 4 .9 .8 .4 2.6 .6 5 .5 1.8 .5',        // 才能整除 100，
                     '5 .4 1 .3 2.2 .7 .6 .3 3.8 .6 2.4 .5 1.6 .6', // 轉一圈接回去不會跳
@@ -138,18 +138,18 @@
       <polyline points="${edge}" fill="none" stroke="#F6EBD6" stroke-width="1.6" opacity=".9"/>`;
   }
 
-  /* 黃色計程車 */
-  function taxi(x, y, s) {
+  /* 深色小車（從後面看，兩顆暖黃車燈） */
+  function car(x, y, s) {
     return `<g transform="translate(${x} ${y}) scale(${s})">
-      <ellipse cx="0" cy="36" rx="34" ry="5" fill="#000" opacity=".45"/>
-      <rect x="-28" y="6" width="56" height="30" rx="5" fill="#F2B630"/>
-      <rect x="-22" y="-6" width="44" height="16" rx="5" fill="#E9A920"/>
-      <rect x="-18" y="-3" width="36" height="10" rx="2" fill="#3A3A40"/>
-      <rect x="-8" y="-12" width="16" height="6" rx="2" fill="#F6EBD6"/>
-      <rect x="-26" y="14" width="8" height="6" rx="1" fill="#D22F25"/>
-      <rect x="18" y="14" width="8" height="6" rx="1" fill="#D22F25"/>
-      <rect x="-9" y="24" width="18" height="7" fill="#F6EBD6"/>
-      <rect x="-28" y="31" width="56" height="4" fill="#C98E1A"/></g>`;
+      <ellipse cx="0" cy="30" rx="30" ry="5" fill="#000" opacity=".45"/>
+      <rect x="-24" y="-2" width="48" height="30" rx="7" fill="#2A2A30"/>
+      <rect x="-17" y="-12" width="34" height="14" rx="5" fill="#34343C"/>
+      <rect x="-13" y="-9" width="26" height="8" rx="2" fill="#4A4F60" opacity=".9"/>
+      <circle cx="-14" cy="12" r="11" fill="#FFE9A8" opacity=".22"/>
+      <circle cx="14" cy="12" r="11" fill="#FFE9A8" opacity=".22"/>
+      <circle cx="-14" cy="12" r="4" fill="#FFE9A8"/>
+      <circle cx="14" cy="12" r="4" fill="#FFE9A8"/>
+      <rect x="-24" y="22" width="48" height="4" rx="1" fill="#1C1C22"/></g>`;
   }
 
   /* 組合整個場景 */
@@ -169,7 +169,7 @@
         <g id="L-ground">
           ${cutGround(466, grass(470) + road())}
           <line class="dash" x1="194" y1="480" x2="186" y2="844" stroke="#E8B530" stroke-width="3" stroke-dasharray="14 16"/>
-          <g id="taxi"><g class="bump">${taxi(178, 700, 0.9)}</g></g>
+          <g id="car"><g class="bump">${car(178, 700, 0.9)}</g></g>
         </g>
       </svg>`;
   };
@@ -208,9 +208,9 @@
         </defs>
         <rect width="${W}" height="${H}" fill="url(#nightSky)"/>
         ${stars(9, 220, 0, H)}${twinkles}
-        <g opacity=".55"><circle cx="356" cy="214" r="13" fill="#E2A66E"/><rect x="343" y="208" width="26" height="3" fill="#B9693A"/><rect x="343" y="216" width="26" height="2" fill="#A9572F"/></g>
+        <g class="d-rise"><g opacity=".55"><circle cx="356" cy="214" r="13" fill="#E2A66E"/><rect x="343" y="208" width="26" height="3" fill="#B9693A"/><rect x="343" y="216" width="26" height="2" fill="#A9572F"/></g></g>
         <g transform="translate(0 616) scale(1 -1)">${cutGround(466, ground, 'N')}</g>
-        <g class="px2">
+        <g class="d-rise"><g class="px2">
           <circle cx="196" cy="330" r="190" fill="url(#dpGlow)"/>
           <g transform="rotate(-20 196 330)" opacity=".85">
             <ellipse class="mp-orbit" cx="196" cy="330" rx="230" ry="46" fill="none" stroke="#F06BA8" stroke-width="2" stroke-dasharray="6 3 1 3"/>
@@ -222,7 +222,7 @@
             <ellipse class="mp-orbit" cx="196" cy="330" rx="230" ry="46" fill="none" stroke="#F06BA8" stroke-width="2" stroke-dasharray="6 3 1 3"/>
           </g></g>
           <circle class="mp-pulse" cx="236" cy="290" r="3" fill="#F06BA8"/>
-        </g>
+        </g></g>
       </svg>`;
   };
 })(window.TFN);

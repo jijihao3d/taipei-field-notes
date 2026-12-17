@@ -45,7 +45,7 @@
     play($('#L-jup'),    [{ transform: 'translateY(380px)' }, { transform: 'none' }], { duration: 1100, delay: 1100 });
     play($('#L-sat'),    [{ transform: 'translate(150px,-60px)' }, { transform: 'none' }], { duration: 1000, delay: 1350 });
     play($('#L-ground'), [{ transform: 'translateY(420px)' }, { transform: 'none' }], { duration: 800, delay: 1650, easing: 'cubic-bezier(.2,1.25,.4,1)' });
-    play($('#taxi'),     [{ transform: 'translate(0,-220px) scale(.3)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 900, delay: 2150 });
+    play($('#car'),      [{ transform: 'translate(0,-220px) scale(.3)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 900, delay: 2150 });
     play($('#film'),     [{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 1100 });
 
     /* 3. 首頁的字與貼紙 */

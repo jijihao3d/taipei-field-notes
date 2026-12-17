@@ -1,13 +1,89 @@
 /* ============================================================
  * chapter.js ── 章節頁：填入內容、進場動畫、背景變色
  *   fillChapter(i)   把第 i 天（1–4）的內容放進章節頁
+ *                    已公開的天（js/itinerary.js 有資料）顯示真的時間軸；其他天顯示模糊假卡
  *   chapterIn(dir)   章節內容進場（dir：0 從下、1 從右、-1 從左）
  *   moveBackground   背景放大＋換色相（0 = 回到首頁的樣子）
  * ============================================================ */
 
 (function (T) {
   const { $, $$ } = T;
-  const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  T.esc = esc;
+
+  /* 狀態的中文標籤 */
+  const STATUS = { anchor: '固定', main: '主線', optional: '彈性', meal: '餐飲', transfer: '移動', night: '夢中夢' };
+
+  /* 展開後的資訊：地址、營業、地圖、官網 */
+  T.infoHtml = (it) => {
+    const rows = (it.info || []).map(([k, v]) => `<div class="ir"><span class="mono ik">${esc(k)}</span><span>${esc(v)}</span></div>`).join('');
+    const links = [
+      it.map ? `<a class="paper lnk" href="${T.mapLink(it.map)}" target="_blank" rel="noopener">地圖搜尋 ↗</a>` : '',
+      it.url ? `<a class="paper lnk" href="${esc(it.url)}" target="_blank" rel="noopener">官網 ↗</a>` : '',
+    ].join('');
+    return rows + (links ? `<div class="lnks">${links}</div>` : '');
+  };
+
+  /* 真的時間軸 */
+  function timelineHtml(i) {
+    const day = T.itinerary[i];
+    const stops = day.timeline.map((it, k) => {
+      const id = `d${i}-t${k}`;
+      const picked = it.explore ? T.pickedIn(i, it.explore) : [];
+      const hasMore = it.info || it.map || it.url;
+      return `
+        <article class="stop s-${it.s}${T.isDone(id) ? ' done' : ''}" data-id="${id}">
+          <button type="button" class="chk" aria-label="標記去過：${esc(it.name)}" aria-pressed="${T.isDone(id)}"></button>
+          <div class="sbody">
+            <div class="mono stime">${esc(it.t)}<span class="sbadge">${STATUS[it.s]}</span>${it.pending ? '<span class="pend">待確認</span>' : ''}</div>
+            <${hasMore ? 'button type="button" class="sname more" aria-expanded="false"' : 'div class="sname"'}>${esc(it.name)}${hasMore ? '<span class="tw" aria-hidden="true">＋</span>' : ''}</${hasMore ? 'button' : 'div'}>
+            ${it.note || it.stay ? `<div class="snote">${it.stay ? `<span class="stay">${esc(it.stay)}</span>` : ''}${esc(it.note || '')}</div>` : ''}
+            ${hasMore ? `<div class="sinfo" hidden>${T.infoHtml(it)}</div>` : ''}
+            ${it.explore ? `<a class="exlink" href="#explore-${i}-${it.explore}">${picked.length
+              ? `已加入：${picked.map((p) => esc(p.name)).join('、')}`
+              : `看看 ${T.itinerary[i].explore.find((g) => g.id === it.explore).items.length} 個候選點`} →</a>` : ''}
+          </div>
+        </article>`;
+    }).join('');
+
+    const m = day.meals;
+    const meals = m ? `
+      <div class="meals" data-cin>
+        <div class="mh"><span class="serif">${esc(m.title)}</span><span class="mono">選一間就好</span></div>
+        <p class="mhint">${esc(m.hint)}</p>
+        ${m.options.map((o, k) => `
+          <article class="stop meal${o.alt ? ' alt' : ''}" data-id="d${i}-m${k}">
+            <div class="sbody">
+              <div class="mono stime">${esc(o.tag)}${o.pending ? '<span class="pend">待確認</span>' : ''}</div>
+              <button type="button" class="sname more" aria-expanded="false">${esc(o.name)}<span class="tw" aria-hidden="true">＋</span></button>
+              <div class="snote">${esc(o.note)}</div>
+              <div class="sinfo" hidden>${T.infoHtml(o)}</div>
+            </div>
+          </article>`).join('')}
+      </div>` : '';
+
+    return `
+      <div class="anchors mono">${day.anchors.map((a) => `<span class="paper anc">${esc(a)}</span>`).join('')}</div>
+      <div class="smoke tl">${stops}</div>
+      ${meals}`;
+  }
+
+  /* 時間軸上的點擊：展開資訊、打勾 */
+  T.bindStops = (root) => {
+    root.querySelectorAll('.more').forEach((b) => b.addEventListener('click', () => {
+      const info = b.parentNode.querySelector('.sinfo');
+      const open = info.hidden;
+      info.hidden = !open;
+      b.setAttribute('aria-expanded', open);
+      b.querySelector('.tw').textContent = open ? '－' : '＋';
+    }));
+    root.querySelectorAll('.chk').forEach((b) => b.addEventListener('click', () => {
+      const card = b.closest('.stop');
+      const on = T.toggleDone(card.dataset.id);
+      card.classList.toggle('done', on);
+      b.setAttribute('aria-pressed', on);
+    }));
+  };
 
   /* 每一天的模糊假內容（seed 固定，所以每次看到的假字都一樣） */
   function fakeItems(i) {
@@ -32,8 +108,19 @@
     title.innerHTML = [...d.name].map((c) => `<span>${esc(c)}</span>`).join('');
     title.setAttribute('aria-label', `${d.layer}・${d.name}`);
     $('#cmood').textContent = d.mood;
+    $('#cdraft').hidden = !d.draft;
 
-    $('#cards').innerHTML = fakeItems(i).map((it) => `
+    const open = !!T.itinerary[i];
+    $('#chap').classList.toggle('open', open);
+    $('#real').hidden = !open;
+    $('#cards').hidden = open;
+    $('#unlock').hidden = open;
+    if (open) {
+      $('#real').innerHTML = timelineHtml(i);
+      T.bindStops($('#real'));
+    }
+
+    $('#cards').innerHTML = open ? '' : fakeItems(i).map((it) => `
       <button type="button" class="card" aria-label="行程內容 12/25 解鎖">
         <span class="mono ctime blur" aria-hidden="true">${it.time}</span>
         <span aria-hidden="true">
@@ -68,6 +155,10 @@
       [{ opacity: 0, transform: 'translateY(30px) scale(.6)', filter: 'blur(8px)' },
        { opacity: 1, transform: 'none', filter: 'blur(0)' }],
       { duration: T.ms(560), delay: T.ms(220 + k * 90), easing: T.EASE_BOUNCE, fill: 'backwards' }));
+
+    // 已公開：時間軸一站一站浮上來
+    $$('#real .stop').forEach((c, k) => c.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }],
+      { duration: T.ms(420), delay: T.ms(500 + Math.min(k, 8) * 60), easing: T.EASE_OUT, fill: 'backwards' }));
 
     // 「12/25 解鎖」印章一個一個蓋下去
     $$('#cards .stamp').forEach((s, k) => s.animate(

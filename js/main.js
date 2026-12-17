@@ -5,25 +5,29 @@
  *   (沒有 #)   首頁
  *   #day1–4    第 1–4 層章節
  *   #dream1–3  夢中夢（從第 1–3 層的神秘行星進去；數字＝從哪一層進來）
+ *   #explore-2       探索分頁，第 2 天的候選
+ *   #explore-2-d2-a  同上，並捲到 d2-a 這一組（id 見 js/itinerary.js）
+ *   #ledger          記帳
  * 換頁一律改網址的 #，瀏覽器的「上一頁」也能用。
  * ============================================================ */
 
 (function (T) {
   const { $, $$ } = T;
-  const stage = $('#stage'), home = $('#home'), chap = $('#chap');
+  const stage = $('#stage'), home = $('#home'), chap = $('#chap'), explore = $('#explore');
 
 
   /* ---------- 1. 首頁四天列表 ---------- */
   function buildDayList() {
     $('#dayList').innerHTML = T.days.map((d, k) => {
-      const teaser = T.fakeText(T.random(2025 + k), 9 + (k * 3) % 5);
+      const open = T.itinerary[k + 1];
+      const teaser = open ? T.esc(open.route) : T.fakeText(T.random(2025 + k), 9 + (k * 3) % 5);
       return `
         <button type="button" class="drow" data-go="${k + 1}">
           <span class="mono dd">D${d.n}<br>${d.date}</span>
           <span class="dn">
             <span class="serif lname">${d.layer}・${d.name}</span>
-            <span class="blur fk" aria-hidden="true">${teaser}</span>
-            <span class="sr">行程內容 12/25 解鎖</span>
+            ${open ? `<span class="fk">${teaser}</span>`
+                   : `<span class="blur fk" aria-hidden="true">${teaser}</span><span class="sr">行程內容 12/25 解鎖</span>`}
           </span>
           <span class="arr" aria-hidden="true">→</span>
         </button>`;
@@ -43,19 +47,33 @@
     fitNumber();
   }
 
-  /* 大數字：在剩下的空間裡盡量大，但不超過 300px、不超出寬度 */
-  function fitNumber() {
-    const num = $('#num'), hero = $('.hero');
+  /* 大數字：在剩下的空間裡盡量大，但不超過 300px、不超出寬度，
+   * 而且上面的「出發倒數」貼紙不能壓到左上的任務時鐘。 */
+  const topIn = (el) => { let y = 0; for (let e = el; e && e !== home; e = e.offsetParent) y += e.offsetTop; return y; };   // 不受動畫 transform 影響的位置
+  function fitNumber(tight = false) {
+    const num = $('#num'), hero = $('.hero'), wrap = $('.numwrap');
+    wrap.classList.toggle('tight', tight);           // tight：螢幕太矮時，貼紙改貼到數字右上，不佔上方空間
     const pad = parseFloat(getComputedStyle(hero).paddingBottom);
     // 其他東西：標題、剪紙條、數字上面的「出發倒數」貼紙
-    const others = $('.ttl').offsetHeight + $('.strip').offsetHeight + 4 + 10 + pad + 8 + 34;
+    const others = $('.ttl').offsetHeight + $('.strip').offsetHeight + 4 + 10 + pad + 8 + (tight ? 0 : 34);
     let fs = Math.min(300, (hero.clientHeight - others) / 0.8);
     num.style.setProperty('--fs', fs + 'px');
     const maxWidth = 390 - 40 - 56;                 // 右邊留給「天」貼紙
     if (num.offsetWidth > maxWidth) fs *= maxWidth / num.offsetWidth;
-    num.style.setProperty('--fs', Math.max(110, Math.floor(fs)) + 'px');
-  }
+    fs = Math.max(110, Math.floor(fs));
+    num.style.setProperty('--fs', fs + 'px');
 
+    // 實際量一次：貼紙頂端要在時鐘底下至少 8px；不夠就再縮（字型、手機瀏覽器列高度不同時會發生）
+    const clock = $('#clock'), tag = $('#tag');
+    for (let k = 0; k < 4; k++) {
+      const overlap = (topIn(clock) + clock.offsetHeight + 8) - (topIn(tag));
+      if (overlap <= 0) return;
+      if (fs <= 110) break;
+      fs = Math.max(110, Math.floor(fs - overlap / 0.8 - 2));
+      num.style.setProperty('--fs', fs + 'px');
+    }
+    if (!tight) fitNumber(true);                     // 縮到最小還是會壓到 → 換成 tight 排法
+  }
 
   /* ---------- 3. 倒數 ---------- */
   let days = T.daysLeft();
@@ -97,44 +115,101 @@
 
 
   /* ---------- 4. 換頁 ---------- */
-  // current：0 首頁、1–4 章節、11–13 夢中夢（10 + 從哪一層進來）
-  let current = 0, busy = false, pending = false;
+  // current：0 首頁、1–4 章節、11–14 夢中夢（10 + 從哪一層進來）、21–24 探索（20 + 第幾天）、30 記帳
+  let current = 0, busy = false, pending = false, group = '';
   const dream = $('#dreamv');
-  const isDream = (p) => p > 10;
+  const isDream = (p) => p > 10 && p < 20;
+  const isExplore = (p) => p > 20 && p < 30;
+  const isLedger = (p) => p === 30;
+  const isPanel = (p) => p > 20;                    // 分頁型的頁面（探索、記帳）：不動背景，直接換
+  const panelOf = (p) => (isLedger(p) ? ledger : explore);
 
   const pageFromHash = () => {
-    let m = location.hash.match(/^#day([1-4])$/);
+    if (location.hash === '#ledger') return 30;
+    let m = location.hash.match(/^#explore(?:-([1-4]))?(?:-(d\d-[a-z]+))?$/);
+    if (m) return 20 + (+m[1] || Object.keys(T.itinerary).map(Number)[0]);
+    m = location.hash.match(/^#day([1-4])$/);
     if (m) return +m[1];
     m = location.hash.match(/^#dream([1-4])$/);
     if (m && T.night.nights.includes(+m[1])) return 10 + +m[1];
     return 0;
   };
-  function goTo(i) { location.hash = !i ? '' : isDream(i) ? `#dream${i - 10}` : `#day${i}`; }
+  const groupFromHash = () => (location.hash.match(/-(d\d-[a-z]+)$/) || [])[1] || '';
+  function goTo(i) {
+    location.hash = !i ? '' : isLedger(i) ? '#ledger' : isExplore(i) ? `#explore-${i - 20}` : isDream(i) ? `#dream${i - 10}` : `#day${i}`;
+  }
+
+  /* 底部分頁：目前在哪一頁就亮哪一顆 */
+  function markTab(p) {
+    [['#tabHome', !isPanel(p)], ['#tabExplore', isExplore(p)], ['#tabLedger', isLedger(p)]].forEach(([id, on]) => {
+      $(id).toggleAttribute('aria-current', on);
+      $(id).classList.toggle('paper', on);
+    });
+  }
+
+  /* 離開目前的頁面（給探索分頁用） */
+  async function leave(from) {
+    if (isDream(from)) {
+      await T.fadeOut($$('#dreamv [data-din]'));
+      dream.hidden = true;
+      T.moveBackground(0, 1);
+      await T.risePlanets(false);
+      await new Promise((r) => setTimeout(r, 60));
+      await T.climbWorld(false);
+    } else if (isPanel(from)) {
+      const panel = panelOf(from);
+      await T.fadeOut([...panel.querySelectorAll('[data-xin]')]);
+      panel.hidden = true;
+    } else {
+      await T.fadeOut(from ? $$('#chap [data-cin]') : $$('#home [data-in]'));
+      home.hidden = true; chap.hidden = true;
+    }
+  }
 
   async function route() {
-    const next = pageFromHash();
-    if (next === current) return;
+    const next = pageFromHash(), nextGroup = groupFromHash();
+    if (next === current && (!isExplore(next) || nextGroup === group)) return;   // 探索換到另一組時還要捲過去
     if (busy) { pending = true; return; }          // 動畫中又點了，等這次播完再處理
     busy = true;
     const from = current;
-    current = next;
+    current = next; group = nextGroup;
+    markTab(next);
+    stage.classList.toggle('on-ledger', isLedger(next));
 
-    if (isDream(next)) {                            // 章節 → 夢中夢：行星放大吞掉畫面，夢淡入
-      const out = from === 0 ? $$('#home [data-in]') : $$('#chap [data-cin]');
-      await Promise.all([T.planetSwallow(), T.fadeOut(out)]);
-      home.hidden = true; chap.hidden = true;
+    if (isPanel(next)) {                            // 任何頁 → 探索／記帳：背景回到地面、內容浮上來
+      if (!(isExplore(from) && isExplore(next))) {
+        if (!isPanel(from)) T.moveBackground(0, 900);
+        await leave(from);
+      }
+      if (isLedger(next)) { T.fillLedger(); ledger.hidden = false; T.ledgerIn(); }
+      else { T.fillExplore(next - 20, nextGroup); explore.hidden = false; T.exploreIn(); }
+    } else if (isPanel(from)) {                     // 探索／記帳 → 首頁或章節
+      await leave(from);
+      if (next === 0) { home.hidden = false; T.fadeIn([...$$('#home [data-in]'), ...$$('#home .drow')], 0, 100); slot = -1; }
+      else {
+        T.moveBackground(next, 1100);
+        T.fillChapter(next);
+        await T.diveStrip(next);
+        chap.hidden = false;
+        T.chapterIn(0);
+      }
+    } else if (isDream(next)) {                            // 章節 → 夢中夢：內容淡出、馬路往上長、鏡頭沿路升上去、星球從下方升起
+      const out = from === 0 ? $$('#home [data-in]') : [...$$('#chap [data-cin]'), $('#mplanet')];
       T.fillDream(next - 10);
-      await T.dreamBg(true, 700);
+      const fading = T.fadeOut(out).then(() => { home.hidden = true; chap.hidden = true; });
+      await Promise.all([fading, T.climbWorld(true)]);
       dream.hidden = false;
       T.dreamIn();
+      T.risePlanets(true);
     } else if (isDream(from)) {                     // 夢中夢 → 醒來回到某一層（或首頁）
       await T.fadeOut($$('#dreamv [data-din]'));
       dream.hidden = true;
-      const bgDone = T.dreamBg(false, 900);
       T.moveBackground(next, 1);
-      if (next === 0) { home.hidden = false; T.fadeIn([...$$('#home [data-in]'), ...$$('#home .drow')], 0, 300); slot = -1; }
+      await T.risePlanets(false);                  // 星球沉下去
+      await new Promise((r) => setTimeout(r, 60));  // 等背景鏡頭到位，路的起點才量得準
+      await T.climbWorld(false);                   // 沿原路往下，翻完內容才浮出
+      if (next === 0) { home.hidden = false; T.fadeIn([...$$('#home [data-in]'), ...$$('#home .drow')], 0, 150); slot = -1; }
       else { T.fillChapter(next); chap.hidden = false; T.chapterIn(0); }
-      await bgDone;
     } else if (from === 0) {                        // 首頁 → 章節：背景推近、剪紙條、內容進場
       T.moveBackground(next, 1300);
       await T.fadeOut($$('#home [data-in]'));
@@ -159,7 +234,9 @@
     }
 
     const d = T.days[(isDream(next) ? next - 10 : next) - 1];
-    document.title = isDream(next) ? '夢中夢 — 聖誕假期 台北 藍星'
+    document.title = isLedger(next) ? '記帳 — 聖誕假期 台北 藍星'
+      : isExplore(next) ? '探索 — 聖誕假期 台北 藍星'
+      : isDream(next) ? '夢中夢 — 聖誕假期 台北 藍星'
       : next ? `${d.layer}・${d.name} — 聖誕假期 台北 藍星` : '聖誕假期 台北 藍星 — 出發倒數';
 
     setTimeout(() => {
@@ -172,12 +249,20 @@
   /* ---------- 5. 事件 ---------- */
   function bindEvents() {
     addEventListener('resize', fitStage);
+    if (window.visualViewport) visualViewport.addEventListener('resize', fitStage);     // 手機網址列收合
+    if (document.fonts) document.fonts.addEventListener('loadingdone', () => fitNumber());      // 字型晚到時重新量
     addEventListener('hashchange', route);
     stage.addEventListener('scroll', () => { stage.scrollTop = 0; stage.scrollLeft = 0; });   // 防止畫面被推歪
 
     $$('.drow').forEach((b) => b.addEventListener('click', () => goTo(+b.dataset.go)));
     $('#back').addEventListener('click', () => goTo(0));
     $('#tabHome').addEventListener('click', () => goTo(0));
+    $('#tabLedger').addEventListener('click', () => goTo(30));
+    $('#tabExplore').addEventListener('click', () => {
+      const d = current >= 1 && current <= 4 && T.itinerary[current] ? current
+              : isDream(current) && T.itinerary[current - 10] ? current - 10 : 0;
+      goTo(20 + (d || Object.keys(T.itinerary).map(Number)[0]));
+    });
     $('#prev').addEventListener('click', () => goTo(current > 1 ? current - 1 : 0));
     $('#next').addEventListener('click', () => goTo(current < T.days.length ? current + 1 : 0));
     $$('[data-lock]').forEach((b) => b.addEventListener('click', () => T.toast(T.lockedText(), b)));
@@ -186,7 +271,7 @@
 
     // 鍵盤：Esc 回首頁，左右鍵換層
     addEventListener('keydown', (e) => {
-      if (!current) return;
+      if (!current || isPanel(current)) return;
       if (isDream(current)) { if (e.key === 'Escape') goTo(current - 10); return; }
       if (e.key === 'Escape') goTo(0);
       if (e.key === 'ArrowRight') goTo(current < T.days.length ? current + 1 : 0);
@@ -211,12 +296,20 @@
     stage.classList.add('ready');
     const page = pageFromHash();
 
-    if (isDream(page)) {                            // 直接開 #dream2：跳過開場
+    markTab(page);
+    stage.classList.toggle('on-ledger', isLedger(page));
+    if (isPanel(page)) {                            // 直接開 #explore-2、#ledger：跳過開場
+      $('#intro').remove();
+      current = page; group = groupFromHash();
+      home.hidden = true;
+      if (isLedger(page)) { T.fillLedger(); ledger.hidden = false; T.ledgerIn(); }
+      else { T.fillExplore(page - 20, group); explore.hidden = false; T.exploreIn(); }
+    } else if (isDream(page)) {                     // 直接開 #dream2：跳過開場
       $('#intro').remove();
       current = page;
       home.hidden = true;
       T.fillDream(page - 10);
-      T.dreamBg(true, 1);
+      T.climbWorld(true, 1);
       dream.hidden = false;
       T.dreamIn();
     } else if (page) {                              // 直接開 #day3 之類的連結：跳過開場
@@ -232,6 +325,7 @@
     } else {
       T.playIntro(T.display(days), paintCountdown);
     }
+    [1200, 3600, 6000].forEach((t) => setTimeout(() => fitNumber(), t));   // 開場與字型都到齊後再保險量幾次
   }
 
   T.drawScene($('#bg'));
