@@ -20,10 +20,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&family=Noto+Sans+TC:wght@400;500;700;900&family=Fraunces:opsz,wght,SOFT@9..144,700..900,0..100&family=Space+Mono:wght@400;700&display=swap">
 
-  <link rel="stylesheet" href="css/tokens.css?v=20261217b">
-  <link rel="stylesheet" href="css/scene.css?v=20261217b">
-  <link rel="stylesheet" href="css/layout.css?v=20261217b">
-  <link rel="stylesheet" href="css/intro.css?v=20261217b">
+  <link rel="stylesheet" href="css/tokens.css?v=20261217e">
+  <link rel="stylesheet" href="css/scene.css?v=20261217e">
+  <link rel="stylesheet" href="css/layout.css?v=20261217e">
+  <link rel="stylesheet" href="css/intro.css?v=20261217e">
 </head>
 <body>
 <div id="stage">
@@ -45,7 +45,6 @@
     <!-- 上排儀表：左邊「解鎖倒數」任務時鐘，右邊遙測座標（js/coords.js） -->
     <div class="top">
       <div class="mono clock" id="clock" data-in>
-        <span class="c-label">UNLOCK · 12/25 00:00</span>
         <span class="c-time" id="clockTime">T–00:00:00:00</span>
       </div>
       <div class="mono coord" id="coord" data-in aria-hidden="true"></div>
@@ -60,7 +59,6 @@
         <span id="unit" class="paper daytag bob">天</span>
       </div>
       <h1 class="ttl" data-in><span class="ttl-s">聖誕假期</span><span class="ttl-l">台北 藍星</span></h1>
-      <div class="paper strip mono" data-in>四層夢境・12/25 開始下潛</div>
     </div>
 
     <!-- 四天列表：由 js/main.js 依照 js/config.js 產生 -->
@@ -80,7 +78,6 @@
         <span class="soft cnum" id="cnum" data-cin aria-hidden="true"></span>
         <span class="paper layer bob" id="clayer" data-cin></span>
         <h1 class="ctitle" id="ctitle"></h1>
-        <span class="paper draft" id="cdraft" hidden>暫名</span>
         <p class="mood" id="cmood" data-cin></p>
         <!-- 神秘行星：藏在每一層的某個角落，點了進入夢中夢（位置在 js/config.js 的 night.planets） -->
         <button type="button" class="mplanet" id="mplanet" aria-label="一顆奇怪的行星" hidden></button>
@@ -89,7 +86,6 @@
       <div class="real" id="real" data-cin hidden></div>
       <!-- 還沒公開的天：模糊假卡 -->
       <div class="smoke cards" id="cards" data-cin></div>
-      <div class="mono unlock" id="unlock" data-cin>完整行程 12/25 00:00 解鎖</div>
       <div class="pn" data-cin>
         <button type="button" class="paper tk" id="prev"></button>
         <button type="button" class="paper tk nx" id="next"></button>
@@ -117,10 +113,7 @@
   <!-- ⑤-2 探索：前兩天的彈性探索候選（js/explore.js） -->
   <section id="explore" class="view" hidden>
     <div class="top">
-      <div class="xhead" data-xin>
-        <h1 class="serif xtitle">探索</h1>
-        <div class="mono xsub">不用全部去，挑喜歡的加進當天</div>
-      </div>
+      <h1 class="serif xtitle" data-xin>探索</h1>
     </div>
     <div class="xdays mono" id="xdays" role="tablist" data-xin></div>
     <div class="cscroll" id="xscroll"><div id="xlist" data-xin></div></div>
@@ -142,9 +135,9 @@
   <!-- ⑥ 底部分頁（資訊還沒開） -->
   <nav class="smoke" aria-label="主要分頁" id="nav">
     <button type="button" aria-current="page" class="paper" id="tabHome">今天</button>
-    <button type="button" id="tabExplore">探索<span class="lk">候選點</span></button>
-    <button type="button" id="tabLedger">記帳<span class="lk">分帳</span></button>
-    <button type="button" class="locked" data-lock>資訊<span class="lk">12/25</span></button>
+    <button type="button" id="tabExplore">探索</button>
+    <button type="button" id="tabLedger">記帳</button>
+    <button type="button" class="locked" data-lock>資訊</button>
   </nav>
 
   <!-- ⑦ 轉場用的元件 -->
@@ -159,17 +152,17 @@
 
 <!-- 程式（順序不能換：後面的檔案會用到前面的東西）
      ?v=日期：更新檔案後改這個日期，手機才不會用到舊的快取 -->
-<script src="js/config.js?v=20261217b"></script>
-<script src="js/ui.js?v=20261217b"></script>
-<script src="js/scene.js?v=20261217b"></script>
-<script src="js/countdown.js?v=20261217b"></script>
-<script src="js/coords.js?v=20261217b"></script>
-<script src="js/itinerary.js?v=20261217b"></script>
-<script src="js/chapter.js?v=20261217b"></script>
-<script src="js/explore.js?v=20261217b"></script>
-<script src="js/ledger.js?v=20261217b"></script>
-<script src="js/dream.js?v=20261217b"></script>
-<script src="js/intro.js?v=20261217b"></script>
-<script src="js/main.js?v=20261217b"></script>
+<script src="js/config.js?v=20261217e"></script>
+<script src="js/ui.js?v=20261217e"></script>
+<script src="js/scene.js?v=20261217e"></script>
+<script src="js/countdown.js?v=20261217e"></script>
+<script src="js/coords.js?v=20261217e"></script>
+<script src="js/itinerary.js?v=20261217e"></script>
+<script src="js/chapter.js?v=20261217e"></script>
+<script src="js/explore.js?v=20261217e"></script>
+<script src="js/ledger.js?v=20261217e"></script>
+<script src="js/dream.js?v=20261217e"></script>
+<script src="js/intro.js?v=20261217e"></script>
+<script src="js/main.js?v=20261217e"></script>
 </body>
 </html>
