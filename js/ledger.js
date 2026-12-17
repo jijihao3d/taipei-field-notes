@@ -158,20 +158,20 @@
   }
 
   const STATUS = {
-    idle: '', sync: '同步中…', ok: '已同步', offline: '沒有網路：先存在手機，連上會自動上傳',
+    idle: '', sync: '', ok: '', offline: '沒有網路，連上會自動上傳',
     error: '連不到帳本，稍後再試', pass: '通關密語不對，請重新輸入', nourl: '帳本還沒接上：先存在這支手機',
-    blocked: '這個預覽頁連不到帳本，帳只存在這支手機。',
+    blocked: '這裡連不到帳本。',
   };
   function paintStatus() {
     const s = !L.endpoint ? 'nourl' : state;
     const el = $('#lstatus');
     if (!el) return;
     const n = outbox.length + ops.length;
-    el.textContent = STATUS[s] + (n ? `・${n} 筆變動待上傳` : '');
+    el.textContent = STATUS[s] + (n ? `${STATUS[s] ? '・' : ''}${n} 筆待上傳` : '');
     el.className = 'mono lstatus s-' + s;
     if (s === 'blocked' && L.site) {
       const a = document.createElement('a');
-      a.href = L.site + '#ledger'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = ' 到正式網址記帳 ↗';
+      a.href = L.site + '#ledger'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = ' 到正式網址 ↗';
       el.appendChild(a);
     }
   }
@@ -179,7 +179,7 @@
   function formHtml() {
     return `
       <form class="lform" id="lform" autocomplete="off">
-        <div class="paper ledit" id="ledit" hidden><span>修改中：<b id="leditname"></b></span><button type="button" id="lcancel">取消</button></div>
+        <div class="paper ledit" id="ledit" hidden><b id="leditname"></b><span><button type="button" id="ldelete">刪除</button><button type="button" id="lcancel">取消</button></span></div>
         <label class="lamount" for="lamt">
           <span class="lq serif">花了多少？<em>點這裡輸入金額</em></span>
           <span class="lfield"><span class="mono">NT$</span>
@@ -196,7 +196,7 @@
 
   function listHtml() {
     const list = all().sort((a, b) => (b.created || b.id).localeCompare(a.created || a.id));
-    if (!list.length) return '<p class="lempty">還沒有帳。第一筆通常是車票。</p>';
+    if (!list.length) return '<p class="lempty">還沒有帳</p>';
     // 依日期分組
     const days = [];
     list.forEach((e) => {
@@ -207,12 +207,10 @@
     return days.map((g) => `
       <div class="lday mono"><span>${esc(g.date)}</span><span>${money(g.items.reduce((s, e) => s + e.amount, 0))}</span></div>
       <div class="smoke lrows">${g.items.map((e) => `
-        <div class="lrow${e.pending ? ' pending' : ''}${e.id === editing ? ' editing' : ''}" data-id="${esc(e.id)}">
-          <div class="lr1"><span class="serif">${esc(e.item || '（沒寫項目）')}</span><span class="mono">${money(e.amount)}</span></div>
-          <div class="lr2"><span>${esc(e.payer)} 付・${e.split.length === M.length ? '大家分' : e.split.map(esc).join('、') + ' 分'}${
-            e.pending ? '・<b>待上傳</b>' : ''}${e.by && e.by !== e.payer ? `・${esc(e.by)} 記` : ''}</span>
-            <span class="lacts"><button type="button" class="ledbtn" data-edit="${esc(e.id)}">修改</button><button type="button" class="ldel" data-del="${esc(e.id)}">刪除</button></span></div>
-        </div>`).join('')}</div>`).join('');
+        <button type="button" class="lrow${e.pending ? ' pending' : ''}${e.id === editing ? ' editing' : ''}" data-edit="${esc(e.id)}" aria-label="修改 ${esc(e.item || '這一筆')}">
+          <span class="lr1"><span class="serif">${esc(e.item || '（沒寫項目）')}</span><span class="mono">${money(e.amount)}</span></span>
+          <span class="lr2">${esc(face(e.payer))}付・${e.split.length === M.length ? '大家' : e.split.map(face).map(esc).join('')}分${e.pending ? '・<b>待上傳</b>' : ''}</span>
+        </button>`).join('')}</div>`).join('');
   }
 
   /* 結算頁：只能看，不能改（要改帳回「帳目」） */
@@ -220,34 +218,21 @@
     const list = all();
     const s = T.settle(list);
     const pend = list.filter((e) => e.pending).length;
-    const days = [];
-    list.forEach((e) => { let d = days.find((x) => x.date === e.date); if (!d) days.push(d = { date: e.date, v: 0, n: 0 }); d.v += e.amount; d.n++; });
-    days.sort((x, y) => x.date.localeCompare(y.date, 'en', { numeric: true }));
-    const max = Math.max(1, ...days.map((d) => d.v));
     return `
-      <div class="ltotal"><span class="mono">這趟總共・${list.length} 筆</span><span class="soft">${money(s.total)}</span></div>
-      ${pend ? `<p class="mono lwarn">有 ${pend} 筆還沒上傳，數字可能還會變</p>` : ''}
-      <h2 class="serif lsub">誰該給誰</h2>
+      <div class="ltotal"><span class="mono">總共</span><span class="soft">${money(s.total)}</span></div>
+      ${pend ? `<p class="mono lwarn">${pend} 筆待上傳</p>` : ''}
       ${s.moves.length ? s.moves.map((x) => `
         <div class="paper lmove"><span class="serif">${esc(x.from)}</span><span class="arrow">→</span><span class="serif">${esc(x.to)}</span><span class="soft">${money(x.v)}</span></div>`).join('')
-        : '<p class="lempty">目前不用互相轉帳。</p>'}
-      <button type="button" class="smoke mono lcopy" id="lcopy">複製結算，貼到 LINE</button>
-
-      <h2 class="serif lsub">每個人</h2>
-      <div class="smoke lrows">
+        : '<p class="lempty">不用互相轉帳</p>'}
+      <button type="button" class="smoke mono lcopy" id="lcopy">複製到 LINE</button>
+      <div class="smoke lrows lsum">
         <div class="lhead mono"><span></span><span>付了</span><span>該分</span><span>差額</span></div>
         ${M.map((m) => {
           const d = s.paid[m] - s.owe[m];
           return `<div class="lper4"><span class="serif">${esc(m)}</span><span class="mono">${money(s.paid[m])}</span>
             <span class="mono">${money(s.owe[m])}</span><span class="mono ${d >= 0 ? 'pos' : 'neg'}">${d >= 0 ? '+' : '−'}${Math.round(Math.abs(d)).toLocaleString('en-US')}</span></div>`;
         }).join('')}
-      </div>
-
-      ${days.length ? `<h2 class="serif lsub">每一天花了多少</h2>
-      <div class="smoke lrows lbars">${days.map((d) => `
-        <div class="lbar"><span class="mono">${esc(d.date)}</span><span class="track"><span style="width:${(d.v / max * 100).toFixed(1)}%"></span></span><span class="mono">${money(d.v)}</span></div>`).join('')}
-      </div>` : ''}
-      <p class="mono lnote">結算頁只能看，要改帳請回「帳目」。<br>差額正的是要收錢、負的是要給錢；四捨五入到元。</p>`;
+      </div>`;
   }
 
   /* 複製成文字（貼到 LINE 群組用） */
@@ -262,10 +247,9 @@
     // 第一次：選你是誰＋通關密語
     return `
       <form class="smoke lgate" id="lgate">
-        <h2 class="serif">登船手續</h2>
-        <p>選你是誰，記帳時會預設是你付的。</p>
+        <h2 class="serif">你是誰？</h2>
         <div class="chips" id="lme">${chips('me', me ? [me] : [], false)}</div>
-        ${L.endpoint ? `<label class="lpass"><span>通關密語（${esc(L.passHint)}）</span><input id="lpass" type="text" value="${esc(pass)}" autocomplete="off" autocapitalize="off"></label>` : ''}
+        ${L.endpoint ? `<label class="lpass"><span>通關密語</span><input id="lpass" type="text" value="${esc(pass)}" placeholder="${esc(L.passHint)}" autocomplete="off" autocapitalize="off"></label>` : ''}
         <button type="submit" class="paper ladd">好了</button>
       </form>`;
   }
@@ -332,6 +316,16 @@
     $$('#lsplit .chip').forEach((b) => b.addEventListener('click', () => { toggleChip(b, false); perPerson(); }));
     $('#lsplit [data-all]').addEventListener('click', () => { setChips(M); perPerson(); });
     $('#lcancel').addEventListener('click', cancelEdit);
+    $('#ldelete').addEventListener('click', (ev) => {
+      const b = ev.currentTarget;
+      if (b.dataset.armed !== '1') {                 // 按兩次才刪，避免誤觸（不用跳出確認視窗）
+        b.dataset.armed = '1'; b.textContent = '再按一次';
+        setTimeout(() => { if (b.isConnected) { b.dataset.armed = ''; b.textContent = '刪除'; } }, 3000);
+        return;
+      }
+      b.dataset.armed = ''; b.textContent = '刪除';
+      remove(editing);
+    });
     $('#lform').addEventListener('submit', (e) => {
       e.preventDefault();
       const amount = Number(amt.value.replace(/[^\d]/g, ''));
@@ -375,7 +369,7 @@
     $('#litem').value = e.item;
     setPayer(e.payer); setChips(e.split); perPerson();
     $('#ledit').hidden = false;
-    $('#leditname').textContent = e.item || '（沒寫項目）';
+    $('#leditname').textContent = '修改：' + (e.item || '這一筆');
     $('#lsubmit').textContent = '儲存修改';
     $('#lsubmit').classList.add('save');
     $('#lscroll').scrollTo({ top: 0, behavior: T.reduced ? 'auto' : 'smooth' });
@@ -391,21 +385,14 @@
     paintList();
   }
 
+  /* 點一筆帳＝修改它（刪除在修改狀態的貼紙上） */
   function bindList() {
     $$('#llist [data-edit]').forEach((b) => b.addEventListener('click', () => startEdit(b.dataset.edit)));
-    $$('#llist [data-del]').forEach((b) => b.addEventListener('click', () => {
-      if (b.dataset.armed !== '1') {                 // 按兩次才刪，避免誤觸（不用跳出確認視窗）
-        b.dataset.armed = '1'; b.textContent = '再按一次刪除';
-        setTimeout(() => { if (b.isConnected) { b.dataset.armed = ''; b.textContent = '刪除'; } }, 3000);
-        return;
-      }
-      remove(b.dataset.del);
-    }));
   }
 
   function bindSettle() {
     $('#lcopy').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(settleText()); T.toast('已複製，貼到 LINE 就好'); }
+      try { await navigator.clipboard.writeText(settleText()); T.toast('已複製'); }
       catch (e) { T.toast('這裡不能複製，請截圖'); }
     });
   }

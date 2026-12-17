@@ -20,14 +20,13 @@
   function buildDayList() {
     $('#dayList').innerHTML = T.days.map((d, k) => {
       const open = T.itinerary[k + 1];
-      const teaser = open ? T.esc(open.route) : T.fakeText(T.random(2025 + k), 9 + (k * 3) % 5);
+      const teaser = open ? T.esc(open.tags[0].w) : T.fakeText(T.random(2025 + k), 9 + (k * 3) % 5);   // 還沒公開的層才有模糊假字
       return `
         <button type="button" class="drow" data-go="${k + 1}">
-          <span class="mono dd">D${d.n}<br>${d.date}</span>
+          <span class="mono dd">${d.date}</span>
           <span class="dn">
             <span class="serif lname">${d.layer}・${d.name}</span>
-            ${open ? `<span class="fk">${teaser}</span>`
-                   : `<span class="blur fk" aria-hidden="true">${teaser}</span><span class="sr">行程內容 12/25 解鎖</span>`}
+            ${open ? `<span class="fk" data-tags>${teaser}</span>` : `<span class="blur fk" aria-hidden="true">${teaser}</span><span class="sr">還沒公開</span>`}
           </span>
           <span class="arr" aria-hidden="true">→</span>
         </button>`;
@@ -56,7 +55,7 @@
     wrap.classList.toggle('tight', tight);           // tight：螢幕太矮時，貼紙改貼到數字右上，不佔上方空間
     const pad = parseFloat(getComputedStyle(hero).paddingBottom);
     // 其他東西：標題、剪紙條、數字上面的「出發倒數」貼紙
-    const others = $('.ttl').offsetHeight + $('.strip').offsetHeight + 4 + 10 + pad + 8 + (tight ? 0 : 34);
+    const others = $('.ttl').offsetHeight + 4 + pad + 8 + (tight ? 0 : 34);
     let fs = Math.min(300, (hero.clientHeight - others) / 0.8);
     num.style.setProperty('--fs', fs + 'px');
     const maxWidth = 390 - 40 - 56;                 // 右邊留給「天」貼紙
@@ -87,6 +86,21 @@
     fitNumber();
   }
 
+  /* 摘要解碼：字先亂跳，再從左到右一個個定下來（約 0.6 秒）。「・」不動 */
+  const turn = [];                                   // 每一層輪到第幾組
+  function decode(el, final) {
+    if (!el) return;
+    if (T.reduced) { el.textContent = final; return; }
+    const pool = final.replace(/・/g, '');
+    let n = 0;
+    clearInterval(el._t);
+    el._t = setInterval(() => {
+      const fixed = Math.floor(n / 2);
+      el.textContent = [...final].map((c, k) => (k < fixed || c === '・' ? c : pool[Math.floor(Math.random() * pool.length)])).join('');
+      if (++n > final.length * 2) { clearInterval(el._t); el.textContent = final; }
+    }, 45);
+  }
+
   /* 每秒更新左上任務時鐘；過了台北午夜就讓大數字翻頁 */
   let slot = -1;
   function tick() {
@@ -97,8 +111,12 @@
       const s = T.reduced ? 0 : T.coordSlot();
       if (s !== slot) {
         slot = s;
-        T.showCoord($('#coord'), T.coordLabel(s));
+        // 已公開的層：每輪到一次換下一組行程，座標和那一列的字一起解碼
+        const open = T.itinerary[s + 1];
+        const tag = open ? open.tags[(turn[s] = ((turn[s] ?? -1) + 1) % open.tags.length)] : null;
+        T.showCoord($('#coord'), T.coordLabel(s), tag ? { at: tag.at } : {});
         $$('.drow').forEach((r, k) => r.classList.toggle('ping', k === s));
+        if (tag) decode($$('.drow')[s].querySelector('[data-tags]'), tag.w);
       }
     }
 

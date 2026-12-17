@@ -11,9 +11,6 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   T.esc = esc;
 
-  /* 狀態的中文標籤 */
-  const STATUS = { anchor: '固定', main: '主線', optional: '彈性', meal: '餐飲', transfer: '移動', night: '夢中夢' };
-
   /* 展開後的資訊：地址、營業、地圖、官網 */
   T.infoHtml = (it) => {
     const rows = (it.info || []).map(([k, v]) => `<div class="ir"><span class="mono ik">${esc(k)}</span><span>${esc(v)}</span></div>`).join('');
@@ -24,24 +21,24 @@
     return rows + (links ? `<div class="lnks">${links}</div>` : '');
   };
 
-  /* 真的時間軸 */
+  /* 真的時間軸：時間、名稱、一句話。固定時間的那一站用橘色條標出來，點名稱展開地址與地圖 */
   function timelineHtml(i) {
     const day = T.itinerary[i];
     const stops = day.timeline.map((it, k) => {
       const id = `d${i}-t${k}`;
       const picked = it.explore ? T.pickedIn(i, it.explore) : [];
       const hasMore = it.info || it.map || it.url;
+      const count = it.explore ? day.explore.find((g) => g.id === it.explore).items.length : 0;
       return `
         <article class="stop s-${it.s}${T.isDone(id) ? ' done' : ''}" data-id="${id}">
           <button type="button" class="chk" aria-label="標記去過：${esc(it.name)}" aria-pressed="${T.isDone(id)}"></button>
           <div class="sbody">
-            <div class="mono stime">${esc(it.t)}<span class="sbadge">${STATUS[it.s]}</span>${it.pending ? '<span class="pend">待確認</span>' : ''}</div>
+            <div class="mono stime">${esc(it.t)}</div>
             <${hasMore ? 'button type="button" class="sname more" aria-expanded="false"' : 'div class="sname"'}>${esc(it.name)}${hasMore ? '<span class="tw" aria-hidden="true">＋</span>' : ''}</${hasMore ? 'button' : 'div'}>
-            ${it.note || it.stay ? `<div class="snote">${it.stay ? `<span class="stay">${esc(it.stay)}</span>` : ''}${esc(it.note || '')}</div>` : ''}
+            ${it.note ? `<div class="snote">${esc(it.note)}</div>` : ''}
             ${hasMore ? `<div class="sinfo" hidden>${T.infoHtml(it)}</div>` : ''}
             ${it.explore ? `<a class="exlink" href="#explore-${i}-${it.explore}">${picked.length
-              ? `已加入：${picked.map((p) => esc(p.name)).join('、')}`
-              : `看看 ${T.itinerary[i].explore.find((g) => g.id === it.explore).items.length} 個候選點`} →</a>` : ''}
+              ? picked.map((p) => esc(p.name)).join('、') : `${count} 個候選`} →</a>` : ''}
           </div>
         </article>`;
     }).join('');
@@ -49,23 +46,18 @@
     const m = day.meals;
     const meals = m ? `
       <div class="meals" data-cin>
-        <div class="mh"><span class="serif">${esc(m.title)}</span><span class="mono">選一間就好</span></div>
-        <p class="mhint">${esc(m.hint)}</p>
+        <div class="mh serif">${esc(m.title)}</div>
         ${m.options.map((o, k) => `
-          <article class="stop meal${o.alt ? ' alt' : ''}" data-id="d${i}-m${k}">
+          <article class="stop meal" data-id="d${i}-m${k}">
             <div class="sbody">
-              <div class="mono stime">${esc(o.tag)}${o.pending ? '<span class="pend">待確認</span>' : ''}</div>
+              <div class="mono stime">${esc(o.tag)}</div>
               <button type="button" class="sname more" aria-expanded="false">${esc(o.name)}<span class="tw" aria-hidden="true">＋</span></button>
-              <div class="snote">${esc(o.note)}</div>
               <div class="sinfo" hidden>${T.infoHtml(o)}</div>
             </div>
           </article>`).join('')}
       </div>` : '';
 
-    return `
-      <div class="anchors mono">${day.anchors.map((a) => `<span class="paper anc">${esc(a)}</span>`).join('')}</div>
-      <div class="smoke tl">${stops}</div>
-      ${meals}`;
+    return `<div class="smoke tl">${stops}</div>${meals}`;
   }
 
   /* 時間軸上的點擊：展開資訊、打勾 */
@@ -99,7 +91,7 @@
 
   T.fillChapter = (i) => {
     const d = T.days[i - 1];
-    T.showCoord($('#ccoord'), `D${d.n} · ${d.date}`, { instant: true });
+    T.showCoord($('#ccoord'), d.date, { instant: true, at: T.itinerary[i]?.tags[0].at });
     $('#cnum').textContent = d.n;
     $('#clayer').textContent = d.layer;
 
@@ -108,13 +100,11 @@
     title.innerHTML = [...d.name].map((c) => `<span>${esc(c)}</span>`).join('');
     title.setAttribute('aria-label', `${d.layer}・${d.name}`);
     $('#cmood').textContent = d.mood;
-    $('#cdraft').hidden = !d.draft;
 
     const open = !!T.itinerary[i];
     $('#chap').classList.toggle('open', open);
     $('#real').hidden = !open;
     $('#cards').hidden = open;
-    $('#unlock').hidden = open;
     if (open) {
       $('#real').innerHTML = timelineHtml(i);
       T.bindStops($('#real'));

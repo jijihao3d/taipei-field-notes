@@ -14,8 +14,7 @@
   function dayTabs(day) {
     $('#xdays').innerHTML = openDays().map((d) => {
       const info = T.days[d - 1];
-      return `<button type="button" role="tab" class="${d === day ? 'paper' : ''}" aria-selected="${d === day}" data-xday="${d}">
-        D${info.n} ${esc(info.name)}<span>${esc(T.itinerary[d].area)}</span></button>`;
+      return `<button type="button" role="tab" class="${d === day ? 'paper' : ''}" aria-selected="${d === day}" data-xday="${d}">${esc(info.date.slice(0, 5))} ${esc(info.name)}</button>`;
     }).join('');
     $$('#xdays [data-xday]').forEach((b) => b.addEventListener('click', () => {
       location.hash = `#explore-${b.dataset.xday}`;
@@ -33,21 +32,16 @@
           <h2 class="serif">${esc(g.title)}</h2>
           ${slot ? `<span class="mono xslot">${esc(slot.t)}</span>` : ''}
         </div>
-        ${g.hint ? `<p class="xhint">${esc(g.hint)}</p>` : ''}
         ${g.items.map((it, k) => {
           const id = `${g.id}-${k}`, on = T.isPicked(id);
-          const q = it.map || `${it.name} ${T.itinerary[day].area.split(' ')[0]}`;
+          const q = it.map || `${it.name} ${T.itinerary[day].area}`;
           return `
           <div class="xrow${on ? ' on' : ''}">
             <div class="xn">
-              <span class="xname">${esc(it.name)}${it.pending ? '<span class="pend">待確認</span>' : ''}</span>
-              <span class="xtype">${esc(it.type)}${it.note ? `・${esc(it.note)}` : ''}</span>
-              <span class="xlinks">
-                <a href="${T.mapLink(q)}" target="_blank" rel="noopener">地圖 ↗</a>
-                ${it.url ? `<a href="${esc(it.url)}" target="_blank" rel="noopener">網站 ↗</a>` : ''}
-              </span>
+              <span class="xname">${esc(it.name)}</span>
+              <span class="xtype">${esc(it.type)}・<a href="${T.mapLink(q)}" target="_blank" rel="noopener">地圖 ↗</a></span>
             </div>
-            <button type="button" class="xadd" data-pick="${id}" aria-pressed="${on}" aria-label="加入當天：${esc(it.name)}">${on ? '已加入' : '＋ 加入'}</button>
+            <button type="button" class="xadd" data-pick="${id}" aria-pressed="${on}" aria-label="加入當天：${esc(it.name)}">${on ? '已加入' : '＋'}</button>
           </div>`;
         }).join('')}
       </section>`;
@@ -56,14 +50,12 @@
   T.fillExplore = (day, groupId) => {
     if (!T.itinerary[day]) day = openDays()[0];
     dayTabs(day);
-    $('#xlist').innerHTML = T.itinerary[day].explore.map((g) => groupHtml(day, g)).join('') +
-      `<p class="mono xfoot">展覽檔期、營業時間標「待確認」的，出發前再看一次官網。<br>
-       <a href="#day${day}">← 回到 ${esc(T.days[day - 1].layer)}・${esc(T.days[day - 1].name)} 的時間軸</a></p>`;
+    $('#xlist').innerHTML = T.itinerary[day].explore.map((g) => groupHtml(day, g)).join('');
 
     $$('#xlist .xadd').forEach((b) => b.addEventListener('click', () => {
       const on = T.togglePick(b.dataset.pick);
       b.setAttribute('aria-pressed', on);
-      b.textContent = on ? '已加入' : '＋ 加入';
+      b.textContent = on ? '已加入' : '＋';
       b.closest('.xrow').classList.toggle('on', on);
       if (on) T.slap(b, 0, -3);
     }));

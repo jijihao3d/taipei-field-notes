@@ -54,7 +54,6 @@
     play($('.numwrap'), [{ opacity: 0, transform: 'translateY(60px)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: 2050, easing: T.EASE_BOUNCE });
     play($('#unit'),    [{ opacity: 0, transform: 'scale(2) rotate(30deg)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 2900, easing: T.EASE_BOUNCE });
     play($('.ttl'),     [{ opacity: 0, transform: 'translateX(60px)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: 2600 });
-    play($('.strip'),   [{ opacity: 0, transform: 'translateX(-80px) rotate(-3deg)' }, { opacity: 1, transform: 'rotate(-3deg)' }], { duration: 500, delay: 2750 });
     play($('.listwrap'),    [{ opacity: 0, transform: 'translateY(60px)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: 2850 });
     $$('.drow').forEach((e, n) => play(e, [{ opacity: 0, transform: 'translateX(-20px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 3000 + n * 80 }));
     play($('#nav'), [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 500, delay: 3100 });
