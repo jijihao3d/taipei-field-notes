@@ -60,6 +60,17 @@
     return `<div class="smoke tl">${stops}</div>${meals}`;
   }
 
+  /* 捲到接這組探索的那一站，閃一下（從探索頁回來時用） */
+  T.focusStop = (groupId) => {
+    const link = $(`#real .exlink[href$="-${groupId}"]`);
+    const stop = link && link.closest('.stop');
+    if (!stop) return;
+    const sc = $('#cscroll');
+    const k = sc.getBoundingClientRect().height / sc.clientHeight || 1;   // 舞台有縮放
+    sc.scrollTop += (stop.getBoundingClientRect().top - sc.getBoundingClientRect().top) / k - sc.clientHeight / 3;
+    stop.classList.remove('flash'); void stop.offsetWidth; stop.classList.add('flash');
+  };
+
   /* 時間軸上的點擊：展開資訊、打勾 */
   T.bindStops = (root) => {
     root.querySelectorAll('.more').forEach((b) => b.addEventListener('click', () => {

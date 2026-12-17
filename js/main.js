@@ -135,7 +135,7 @@
 
   /* ---------- 4. 換頁 ---------- */
   // current：0 首頁、1–4 章節、11–14 夢中夢（10 + 從哪一層進來）、21–24 探索（20 + 第幾天）、30 記帳
-  let current = 0, busy = false, pending = false, group = '';
+  let current = 0, busy = false, pending = false, group = '', backTo = null;
   const dream = $('#dreamv');
   const isDream = (p) => p > 10 && p < 20;
   const isExplore = (p) => p > 20 && p < 30;
@@ -195,6 +195,14 @@
     markTab(next);
     stage.classList.toggle('on-ledger', isLedger(next));
 
+    // 從章節頁跳去探索：記住是哪一天、哪一組，探索頁左上給一顆「回到那一天」
+    if (isExplore(next) && from >= 1 && from <= 4) backTo = { day: from, group: nextGroup };
+    else if (!isExplore(next)) backTo = backTo && next === backTo.day ? backTo : null;
+    else if (!isExplore(from)) backTo = null;
+    const xb = $('#xback');
+    xb.hidden = !(isExplore(next) && backTo);
+    if (backTo) xb.textContent = `← ${T.days[backTo.day - 1].name}`;
+
     if (isPanel(next)) {                            // 任何頁 → 探索／記帳：背景回到地面、內容浮上來
       if (!(isExplore(from) && isExplore(next))) {
         if (!isPanel(from)) T.moveBackground(0, 900);
@@ -211,6 +219,7 @@
         await T.diveStrip(next);
         chap.hidden = false;
         T.chapterIn(0);
+        if (backTo && backTo.day === next) { T.focusStop(backTo.group); backTo = null; }   // 回到剛才跳走的那一站
       }
     } else if (isDream(next)) {                            // 章節 → 夢中夢：內容淡出、馬路往上長、鏡頭沿路升上去、星球從下方升起
       const out = from === 0 ? $$('#home [data-in]') : [...$$('#chap [data-cin]'), $('#mplanet')];
@@ -277,6 +286,7 @@
     $('#back').addEventListener('click', () => goTo(0));
     $('#tabHome').addEventListener('click', () => goTo(0));
     $('#tabLedger').addEventListener('click', () => goTo(30));
+    $('#xback').addEventListener('click', () => backTo && goTo(backTo.day));
     $('#tabExplore').addEventListener('click', () => {
       const d = current >= 1 && current <= 4 && T.itinerary[current] ? current
               : isDream(current) && T.itinerary[current - 10] ? current - 10 : 0;
