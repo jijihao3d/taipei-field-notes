@@ -45,7 +45,7 @@
 .dd    { font-size: 10px; line-height: 15px; color: #E8A060; }
 .dn    { display: flex; flex-direction: column; min-width: 0; position: relative; }
 .lname { font-size: 16px; line-height: 21px; font-weight: 700; }
-.fk    { font-size: 11px; line-height: 17px; color: var(--sub); white-space: nowrap; overflow: hidden; }
+.fk    { font-size: 11px; line-height: 17px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .arr   { font-size: 15px; text-align: right; }
 .drow.ping .dd { color: var(--gold); }                       /* 右上座標輪到的那一層 */
 
