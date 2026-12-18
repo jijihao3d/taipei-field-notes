@@ -332,3 +332,13 @@ nav button.locked { color: rgba(243,230,204,.45); }
 #xback[hidden] { display: none; }
 .stop.flash { animation: flash 1.6s ease-out; }
 @keyframes flash { 0%, 30% { background: rgba(232,181,48,.35); } 100% { background: transparent; } }
+
+/* 旅途中／結束後：過完的層蓋「醒來」，今天那一列亮起 */
+.drow { position: relative; }
+.drow.woke .lname, .drow.woke .fk, .drow.woke .dd { opacity: .45; }
+.drow.woke::after { content: '醒來'; position: absolute; right: 30px; top: 50%; translate: 0 -50%; rotate: -8deg;
+  padding: 1px 8px; border: 2px solid var(--orange); border-radius: 3px; color: var(--orange);
+  font: 900 13px/18px 'Noto Serif TC', serif; letter-spacing: .2em; opacity: .9; pointer-events: none; }
+.drow.today { background: linear-gradient(90deg, rgba(232,181,48,.22), transparent 85%); box-shadow: inset 3px 0 0 var(--gold); }
+.drow.today .dd { color: var(--gold); }
+#clockName:empty { display: none; }
