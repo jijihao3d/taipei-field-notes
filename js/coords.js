@@ -48,7 +48,7 @@
 
   /* 首頁現在輪到第幾層（0–3），用台北時間算 */
   T.coordSlot = () => {
-    const sec = Math.floor((Date.now() + 8 * 3600000) / 1000);
+    const sec = Math.floor((T.now() + 8 * 3600000) / 1000);
     return Math.floor(sec / T.coords.cycleSec) % T.days.length;
   };
 

@@ -8,8 +8,13 @@
 (function (T) {
   const DAY = 86400000;
 
+  /* 現在時間。測試用：網址加 ?now=2026-12-25T17:30（台北時間）就能看旅途中／結束後的樣子 */
+  const fake = (location.search.match(/[?&]now=([\d\-T:]+)/) || [])[1];
+  const offset = fake ? Date.parse((fake.length === 10 ? fake + 'T00:00' : fake) + ':00+08:00') - Date.now() : 0;
+  T.now = () => Date.now() + (isNaN(offset) ? 0 : offset);
+
   /* 把現在時間換成台北時間（之後一律用 getUTC* 讀取） */
-  const taipeiNow = () => new Date(Date.now() + 8 * 3600000);
+  const taipeiNow = () => new Date(T.now() + 8 * 3600000);
 
   T.daysLeft = () => {
     const n = taipeiNow();
@@ -28,19 +33,39 @@
     return `${p(Math.floor(sec / 3600))}:${p(Math.floor(sec / 60) % 60)}:${p(sec % 60)}`;
   };
 
-  /* 出發前：「出發倒數 15 天」
-   * 旅途中：「夢境中・第 2 層」
-   * 結束後：「已經醒來 4 層」 */
+  /* 三個時期：before 出發前｜during 旅途中｜after 結束後 */
+  T.phase = (days = T.daysLeft()) => (days > 0 ? 'before' : days > -T.tripLength ? 'during' : 'after');
+  T.layerToday = (days = T.daysLeft()) => 1 - days;     // 旅途中今天是第幾層
+
+  /* 出發前：「出發倒數 8 天」
+   * 旅途中：「下潛中 01 序之夢」
+   * 結束後：「醒了 4 層」 */
   T.display = (days) => {
-    if (days > 0) return { tag: '出發倒數', num: String(days), unit: '天' };
-    if (days > -T.tripLength) return { tag: '夢境中・第', num: String(1 - days), unit: '層' };
-    return { tag: '已經醒來', num: String(T.tripLength), unit: '層' };
+    const ph = T.phase(days);
+    if (ph === 'before') return { tag: '出發倒數', num: String(days), unit: '天' };
+    if (ph === 'during') { const i = T.layerToday(days); return { tag: '下潛中', num: String(i).padStart(2, '0'), unit: T.days[i - 1].name }; }
+    return { tag: '醒了', num: String(T.tripLength), unit: '層' };
+  };
+
+  /* 旅途中左上時鐘：今天下一個固定時間（橘色那一站）還剩多久；都過了就回傳 null */
+  T.nextAnchor = () => {
+    if (T.phase() !== 'during') return null;
+    const day = T.itinerary[T.layerToday()];
+    if (!day) return null;
+    const n = taipeiNow(), nowSec = n.getUTCHours() * 3600 + n.getUTCMinutes() * 60 + n.getUTCSeconds();
+    for (const it of day.timeline) {
+      const m = it.s === 'anchor' && it.t.match(/^(\d{1,2}):(\d{2})/);
+      if (!m) continue;
+      const left = +m[1] * 3600 + +m[2] * 60 - nowSec;
+      if (left > 0) return { name: it.name, left };
+    }
+    return null;
   };
 
   /* 左上任務時鐘：到 12/25 00:00（台北）解鎖還剩多久，格式 T–天:時:分:秒；解鎖後變成 T+ */
   T.missionClock = () => {
     const unlock = Date.UTC(T.trip.year, T.trip.month - 1, T.trip.day) - 8 * 3600000;   // 台北 00:00
-    let diff = Math.round((unlock - Date.now()) / 1000);
+    let diff = Math.round((unlock - T.now()) / 1000);
     const sign = diff >= 0 ? '–' : '+';
     diff = Math.abs(diff);
     const p = (v) => String(v).padStart(2, '0');

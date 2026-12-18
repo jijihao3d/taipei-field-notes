@@ -21,8 +21,11 @@
     $('#dayList').innerHTML = T.days.map((d, k) => {
       const open = T.itinerary[k + 1];
       const teaser = open ? T.esc(open.tags[0].w) : T.fakeText(T.random(2025 + k), 9 + (k * 3) % 5);   // 還沒公開的層才有模糊假字
+      // 旅途中：過完的層蓋「醒來」、今天那一列亮起；結束後四層都醒來
+      const ph = T.phase(), today = ph === 'during' ? T.layerToday() : ph === 'after' ? 99 : 0;
+      const cls = k + 1 < today ? ' woke' : k + 1 === today ? ' today' : '';
       return `
-        <button type="button" class="drow" data-go="${k + 1}">
+        <button type="button" class="drow${cls}" data-go="${k + 1}">
           <span class="mono dd">${d.date}</span>
           <span class="dn">
             <span class="serif lname">${d.layer}・${d.name}</span>
@@ -104,7 +107,12 @@
   /* 每秒更新左上任務時鐘；過了台北午夜就讓大數字翻頁 */
   let slot = -1;
   function tick() {
-    $('#clockTime').textContent = T.missionClock();
+    // 左上時鐘：出發前倒數到 12/25；旅途中倒數到今天下一個固定時間；結束後不顯示
+    const ph = T.phase(), next = T.nextAnchor();
+    const showClock = ph === 'before' || !!next;
+    $('#clock').style.visibility = showClock ? '' : 'hidden';
+    $('#clockTime').textContent = ph === 'before' ? T.missionClock() : next ? 'T–' + T.formatHMS(next.left) : '';
+    $('#clockName').textContent = next ? next.name : '';
 
     // 右上座標：首頁每幾秒換一層，對應的那一列日期亮起
     if (current === 0 && !document.hidden) {
@@ -122,11 +130,14 @@
 
     const d = T.daysLeft();
     if (d === days) return;
+    const phaseChanged = T.phase(d) !== T.phase(days);
     days = d;
+    buildDayList(); slot = -1;                      // 換日：「醒來」章、今天那一列跟著更新
     const num = $('#num');
     num.animate([{ transform: 'none' }, { transform: 'translateY(-30px) rotate(-6deg)', opacity: 0 }],
       { duration: T.ms(260), easing: 'ease-in' }).onfinish = () => {
       paintCountdown();
+      if (phaseChanged) T.slap($('#tag'), 0, -4);   // 12/25 00:00、12/29 00:00：貼紙換字時拍一下
       num.animate([{ transform: 'translateY(40px) rotate(4deg)', opacity: 0 }, { transform: 'none', opacity: 1 }],
         { duration: T.ms(420), easing: T.EASE_BOUNCE });
     };
