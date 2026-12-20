@@ -14,7 +14,7 @@
   function dayTabs(day) {
     $('#xdays').innerHTML = openDays().map((d) => {
       const info = T.days[d - 1];
-      return `<button type="button" role="tab" class="${d === day ? 'paper' : ''}" aria-selected="${d === day}" data-xday="${d}">${esc(info.date.slice(0, 5))} ${esc(info.name)}</button>`;
+      return `<button type="button" role="tab" class="${d === day ? 'paper' : ''}" aria-selected="${d === day}" data-xday="${d}">${esc(info.name)}</button>`;
     }).join('');
     $$('#xdays [data-xday]').forEach((b) => b.addEventListener('click', () => {
       location.hash = `#explore-${b.dataset.xday}`;

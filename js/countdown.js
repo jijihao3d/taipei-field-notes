@@ -62,6 +62,21 @@
     return null;
   };
 
+  /* 旅途中：今天走到哪一站。cur＝已經開始的最後一站，next＝下一站（時間還沒到的第一站）
+   * 時間寫「中午」算 12:00；「晚餐後」這類沒有鐘點的不算 */
+  T.stopMin = (t) => { if (t === '中午') return 720; const m = String(t).match(/^(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : null; };
+  T.whereNow = (i = T.layerToday()) => {
+    if (T.phase() !== 'during' || i !== T.layerToday() || !T.itinerary[i]) return null;
+    const n = taipeiNow(), now = n.getUTCHours() * 60 + n.getUTCMinutes();
+    let cur = -1, next = -1;
+    T.itinerary[i].timeline.forEach((it, k) => {
+      const m = T.stopMin(it.t);
+      if (m === null) return;
+      if (m <= now) cur = k; else if (next < 0) next = k;
+    });
+    return { cur, next, stops: T.itinerary[i].timeline };
+  };
+
   /* 左上任務時鐘：到 12/25 00:00（台北）解鎖還剩多久，格式 T–天:時:分:秒；解鎖後變成 T+ */
   T.missionClock = () => {
     const unlock = Date.UTC(T.trip.year, T.trip.month - 1, T.trip.day) - 8 * 3600000;   // 台北 00:00

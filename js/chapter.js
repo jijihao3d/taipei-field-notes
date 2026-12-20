@@ -60,6 +60,30 @@
     return `<div class="smoke tl">${stops}</div>${meals}`;
   }
 
+  /* 旅途中的今天：過去的站變淡、下一站貼「下一站」。每分鐘由 main.js 再叫一次 */
+  T.markNow = (i) => {
+    const w = T.whereNow(i);
+    const stops = $$('#real .tl .stop');
+    $$('#real .nextTag').forEach((e) => e.remove());
+    stops.forEach((el, k) => {
+      el.classList.toggle('past', !!w && k < w.cur);
+      el.classList.toggle('cur', !!w && k === w.cur);
+      el.classList.toggle('next', !!w && k === w.next);
+    });
+    if (w && w.next >= 0 && stops[w.next]) stops[w.next].querySelector('.stime').insertAdjacentHTML('beforeend', '<span class="paper nextTag">下一站</span>');
+    return w ? `${w.cur},${w.next}` : '';
+  };
+
+  /* 捲到現在這一站（下一站就在它下面）；還沒開始就不捲 */
+  T.scrollToNow = () => {
+    const stop = $('#real .stop.cur') || $('#real .stop.next');
+    if (!stop) return false;
+    const sc = $('#cscroll');
+    const k = sc.getBoundingClientRect().height / sc.clientHeight || 1;
+    sc.scrollTop += (stop.getBoundingClientRect().top - sc.getBoundingClientRect().top) / k - 12;
+    return true;
+  };
+
   /* 捲到接這組探索的那一站，閃一下（從探索頁回來時用） */
   T.focusStop = (groupId) => {
     const link = $(`#real .exlink[href$="-${groupId}"]`);
@@ -119,6 +143,7 @@
     if (open) {
       $('#real').innerHTML = timelineHtml(i);
       T.bindStops($('#real'));
+      T.markNow(i);
     }
 
     $('#cards').innerHTML = open ? '' : fakeItems(i).map((it) => `
@@ -142,6 +167,7 @@
   };
 
   T.chapterIn = (dir = 0) => {
+    T.scrollToNow();                                 // 旅途中的今天：直接捲到現在這一站
     T.fadeIn($$('#chap [data-cin]'), dir);
 
     // 大數字從上面掉下來

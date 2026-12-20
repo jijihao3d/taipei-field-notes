@@ -17,10 +17,19 @@
 
 
   /* ---------- 1. 首頁四天列表 ---------- */
+  /* 旅途中今天那一列：「下一站 16:30 Mangasick」 */
+  const nextText = () => {
+    const w = T.whereNow();
+    if (!w || w.next < 0) return '';
+    const it = w.stops[w.next];
+    return `下一站 ${it.t} ${it.name}`;
+  };
+
   function buildDayList() {
     $('#dayList').innerHTML = T.days.map((d, k) => {
       const open = T.itinerary[k + 1];
-      const teaser = open ? T.esc(open.tags[0].w) : T.fakeText(T.random(2025 + k), 9 + (k * 3) % 5);   // 還沒公開的層才有模糊假字
+      const nt = k + 1 === T.layerToday() ? nextText() : '';
+      const teaser = open ? T.esc(nt || open.tags[0].w) : T.fakeText(T.random(2025 + k), 9 + (k * 3) % 5);   // 還沒公開的層才有模糊假字
       // 旅途中：過完的層蓋「醒來」、今天那一列亮起；結束後四層都醒來
       const ph = T.phase(), today = ph === 'during' ? T.layerToday() : ph === 'after' ? 99 : 0;
       const cls = k + 1 < today ? ' woke' : k + 1 === today ? ' today' : '';
@@ -39,7 +48,7 @@
 
   /* ---------- 2. 縮放：手機以寬度為準，桌機以高度為準（整張海報剛好塞滿螢幕高度） ---------- */
   function fitStage() {
-    const w = innerWidth, h = innerHeight;
+    const w = document.documentElement.clientWidth || innerWidth, h = innerHeight;   // clientWidth：不被超出的內容撐寬
     const scale = w <= 640 ? w / 390 : h / 844;
     const height = Math.round(h / scale);           // 舞台高度跟著螢幕比例走
     stage.style.height = height + 'px';
@@ -61,18 +70,21 @@
     const others = $('.ttl').offsetHeight + 4 + pad + 8 + (tight ? 0 : 34);
     let fs = Math.min(300, (hero.clientHeight - others) / 0.8);
     num.style.setProperty('--fs', fs + 'px');
-    const maxWidth = 390 - 40 - 56;                 // 右邊留給「天」貼紙
+    // 數字右邊要留給貼紙：「天」／層名貼紙；tight 時「出發倒數」也貼在右邊
+    const right = Math.max(48, $('#unit').offsetWidth - 8, tight ? $('#tag').offsetWidth + 6 : 0);
+    const maxWidth = 390 - 40 - right;
     if (num.offsetWidth > maxWidth) fs *= maxWidth / num.offsetWidth;
-    fs = Math.max(110, Math.floor(fs));
+    fs = Math.max(tight ? 84 : 110, Math.floor(fs));
     num.style.setProperty('--fs', fs + 'px');
 
     // 實際量一次：貼紙頂端要在時鐘底下至少 8px；不夠就再縮（字型、手機瀏覽器列高度不同時會發生）
     const clock = $('#clock'), tag = $('#tag');
-    for (let k = 0; k < 4; k++) {
-      const overlap = (topIn(clock) + clock.offsetHeight + 8) - (topIn(tag));
+    const min = tight ? 84 : 110;                    // tight 排法時數字可以再小一點，換來不蓋到時鐘
+    for (let k = 0; k < 5; k++) {
+      const overlap = (topIn(clock) + clock.offsetHeight + 8) - Math.min(topIn(tag), topIn(num));
       if (overlap <= 0) return;
-      if (fs <= 110) break;
-      fs = Math.max(110, Math.floor(fs - overlap / 0.8 - 2));
+      if (fs <= min) break;
+      fs = Math.max(min, Math.floor(fs - overlap / 0.8 - 2));
       num.style.setProperty('--fs', fs + 'px');
     }
     if (!tight) fitNumber(true);                     // 縮到最小還是會壓到 → 換成 tight 排法
@@ -94,18 +106,19 @@
   function decode(el, final) {
     if (!el) return;
     if (T.reduced) { el.textContent = final; return; }
-    const pool = final.replace(/・/g, '');
+    el._final = final;
+    const pool = final.replace(/[・ ]/g, '');
     let n = 0;
     clearInterval(el._t);
     el._t = setInterval(() => {
       const fixed = Math.floor(n / 2);
-      el.textContent = [...final].map((c, k) => (k < fixed || c === '・' ? c : pool[Math.floor(Math.random() * pool.length)])).join('');
+      el.textContent = [...final].map((c, k) => (k < fixed || c === '・' || c === ' ' ? c : pool[Math.floor(Math.random() * pool.length)])).join('');
       if (++n > final.length * 2) { clearInterval(el._t); el.textContent = final; }
     }, 45);
   }
 
   /* 每秒更新左上任務時鐘；過了台北午夜就讓大數字翻頁 */
-  let slot = -1;
+  let slot = -1, markKey = null;
   function tick() {
     // 左上時鐘：出發前倒數到 12/25；旅途中倒數到今天下一個固定時間；結束後不顯示
     const ph = T.phase(), next = T.nextAnchor();
@@ -124,9 +137,20 @@
         const tag = open ? open.tags[(turn[s] = ((turn[s] ?? -1) + 1) % open.tags.length)] : null;
         T.showCoord($('#coord'), T.coordLabel(s), tag ? { at: tag.at } : {});
         $$('.drow').forEach((r, k) => r.classList.toggle('ping', k === s));
-        if (tag) decode($$('.drow')[s].querySelector('[data-tags]'), tag.w);
+        const nt = s + 1 === T.layerToday() ? nextText() : '';   // 今天那一列固定顯示下一站
+        if (tag) decode($$('.drow')[s].querySelector('[data-tags]'), nt || tag.w);
       }
+      // 下一站換了（時間到了）就更新今天那一列
+      const row = T.phase() === 'during' && $$('.drow')[T.layerToday() - 1];
+      const el = row && row.querySelector('[data-tags]'), nt = nextText();
+      if (el && nt && el._final !== nt) decode(el, nt);
     }
+
+    // 正在看今天那一層：時間到了就把「下一站」貼紙移過去
+    if (current >= 1 && current <= 4 && current === T.layerToday()) {
+      const w = T.whereNow(current), key = w ? `${w.cur},${w.next}` : '';
+      if (key !== markKey) markKey = T.markNow(current);
+    } else markKey = null;
 
     const d = T.daysLeft();
     if (d === days) return;
@@ -295,7 +319,12 @@
 
     $$('.drow').forEach((b) => b.addEventListener('click', () => goTo(+b.dataset.go)));
     $('#back').addEventListener('click', () => goTo(0));
-    $('#tabHome').addEventListener('click', () => goTo(0));
+    // 「今天」：旅途中直接進今天那一層並捲到現在這一站；其他時候回首頁
+    $('#tabHome').addEventListener('click', () => {
+      const t = T.phase() === 'during' && T.itinerary[T.layerToday()] ? T.layerToday() : 0;
+      if (t && current === t) { $('#cscroll').scrollTo({ top: 0 }); T.scrollToNow(); return; }
+      goTo(t);
+    });
     $('#tabLedger').addEventListener('click', () => goTo(30));
     $('#xback').addEventListener('click', () => backTo && goTo(backTo.day));
     $('#tabExplore').addEventListener('click', () => {
@@ -331,6 +360,16 @@
 
 
   /* ---------- 6. 啟動 ---------- */
+  // 開場一天只播一次（記在這支手機的瀏覽器裡）
+  function seenToday() {
+    const today = new Date(T.now() + 8 * 3600000).toISOString().slice(0, 10);
+    try {
+      if (localStorage.getItem('tfn-intro') === today) return true;
+      localStorage.setItem('tfn-intro', today);
+    } catch (e) { /* 存不了就照播 */ }
+    return false;
+  }
+
   function start() {
     fitStage();
     stage.classList.add('ready');
@@ -360,7 +399,7 @@
       T.fillChapter(page);
       T.moveBackground(page, 1);
       T.chapterIn(0);
-    } else if (T.reduced) {
+    } else if (T.reduced || seenToday()) {          // 同一天第二次打開：不再播開場
       $('#intro').remove();
     } else {
       T.playIntro(T.display(days), paintCountdown);

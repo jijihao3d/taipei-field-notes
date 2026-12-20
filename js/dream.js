@@ -3,7 +3,7 @@
  *   placePlanet(i)   章節頁：把神秘行星放到第 i 層的位置（沒有就藏起來）
  *   fillDream(i)     夢中夢頁：從第 i 層進來（「醒來」會回到這一層）
  *   climbWorld / risePlanets   馬路往上、鏡頭跟著升上去，抵達後星球從下方升起；dreamIn 內容進場
- * 預告期間描述與路線一律是假字＋模糊。
+ * 還沒排的晚上，描述與路線一律是假字＋模糊。
  * ============================================================ */
 
 (function (T) {
@@ -21,22 +21,38 @@
     btn.dataset.layer = i;
   };
 
+  /* 夢中夢頁：每一晚一列。js/itinerary.js 有 night 的那一晚，點開看分站的小酒館；還沒排的維持模糊 */
   T.fillDream = (from) => {
     const d = T.days[from - 1];
     $('#wake').textContent = `↑ 醒來・回到${d.layer}`;
     const r = T.random(777);
     $('#dmood').textContent = T.fakeText(r, 26);
     $('#nights').innerHTML = T.night.nights.map((n) => {
-      const day = T.days[n - 1];
+      const day = T.days[n - 1], nt = T.itinerary[n]?.night;
+      const list = nt ? nt.groups.map((g) => `
+          <div class="mono ng">${T.esc(g.title)}</div>
+          ${g.items.map((it) => `<div class="nb"><span class="nb-n">${T.esc(it.name)}</span>
+            <span class="nb-t">${T.esc(it.type)}${it.map ? `・<a href="${T.mapLink(it.map)}" target="_blank" rel="noopener">地圖 ↗</a>` : ''}</span></div>`).join('')}`).join('') : '';
       return `
-        <button type="button" class="night">
+        <button type="button" class="night${nt ? ' open' : ''}" data-n="${n}" ${nt ? 'aria-expanded="false"' : ''}>
           <span class="mono n-date">${day.date.slice(0, 5)}<br>夜</span>
           <span><span class="serif n-name">${day.name}之下</span>
-            <span class="blur n-route" aria-hidden="true">${T.fakeText(r, 4)} → ${T.fakeText(r, 3)} → ${T.fakeText(r, 4)}</span></span>
-          <span class="stamp n-stamp" aria-hidden="true">12/25 解鎖</span>
-        </button>`;
+            ${nt ? `<span class="n-route">${T.esc(nt.route)}</span>`
+                 : `<span class="blur n-route" aria-hidden="true">${T.fakeText(r, 4)} → ${T.fakeText(r, 3)} → ${T.fakeText(r, 4)}</span>`}</span>
+          ${nt ? '<span class="n-tw" aria-hidden="true">＋</span>' : '<span class="stamp n-stamp" aria-hidden="true">未定</span>'}
+        </button>
+        ${nt ? `<div class="nlist" hidden>${list}</div>` : ''}`;
     }).join('');
-    $$('#nights .night').forEach((b) => b.addEventListener('click', () => T.toast(T.night.lockedMessage, b)));
+    $$('#nights .night').forEach((b) => b.addEventListener('click', () => {
+      const box = b.nextElementSibling;
+      if (!b.classList.contains('open')) { T.toast('這一晚還沒排', b); return; }
+      const show = box.hidden;
+      $$('#nights .nlist').forEach((x) => { x.hidden = true; });          // 一次只展開一晚
+      $$('#nights .night.open').forEach((x) => { x.setAttribute('aria-expanded', false); x.querySelector('.n-tw').textContent = '＋'; });
+      box.hidden = !show;
+      b.setAttribute('aria-expanded', show);
+      b.querySelector('.n-tw').textContent = show ? '－' : '＋';
+    }));
   };
 
   T.dreamBg = (show, duration) => {
