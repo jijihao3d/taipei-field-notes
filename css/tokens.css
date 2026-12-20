@@ -39,7 +39,7 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 
 /* 舞台：固定 390px 寬的設計稿，由 js/main.js 縮放到螢幕寬度 */
 #stage {
-  position: absolute; top: 0; left: 0;
+  position: fixed; top: 0; left: 0;   /* fixed：390px 的原始寬度不會把頁面撐寬（375 寬的 iPhone 才不會被切） */
   width: 390px; height: 844px;
   transform-origin: 0 0;
   overflow: hidden; overflow: clip;

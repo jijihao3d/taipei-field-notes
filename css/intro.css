@@ -6,7 +6,7 @@
 /* 開場：黑底打字 */
 #intro { position: absolute; inset: 0; z-index: 20; background: var(--ink);
          display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
-#intro .l1   { font: 700 14px 'Space Mono', monospace; letter-spacing: .16em; min-height: 20px; }
+#intro .l1   { font: 900 17px 'Space Mono', 'Noto Serif TC', monospace; letter-spacing: .2em; min-height: 20px; }
 #intro .l2   { font: 400 11px 'Space Mono', monospace; letter-spacing: .2em; color: var(--sub); min-height: 16px; }
 #intro .cur  { display: inline-block; width: 8px; height: 14px; background: var(--gold); vertical-align: -2px; margin-left: 3px;
                animation: tw .7s steps(1) infinite; }
