@@ -55,12 +55,17 @@
     const t = T.$('#toast');
     t.textContent = msg;
     t.getAnimations().forEach((a) => a.cancel());
-    t.animate([
-      { opacity: 0, transform: 'translateX(-50%) scale(1.5) rotate(-8deg)' },
-      { opacity: 1, transform: 'translateX(-50%) scale(1) rotate(-2deg)', offset: .25 },
-      { opacity: 1, transform: 'translateX(-50%) rotate(-2deg)', offset: .85 },
-      { opacity: 0, transform: 'translateX(-50%) translateY(8px) rotate(-2deg)' },
-    ], { duration: T.ms(1900), easing: 'ease-out' });
+    t.animate(
+      reduced
+        ? [{ opacity: 0, transform: 'translateX(-50%)' },
+           { opacity: 1, transform: 'translateX(-50%)', offset: 0.08 },
+           { opacity: 1, transform: 'translateX(-50%)', offset: 0.88 },
+           { opacity: 0, transform: 'translateX(-50%)' }]
+        : [{ opacity: 0, transform: 'translateX(-50%) scale(1.5) rotate(-8deg)' },
+           { opacity: 1, transform: 'translateX(-50%) scale(1) rotate(-2deg)', offset: .25 },
+           { opacity: 1, transform: 'translateX(-50%) rotate(-2deg)', offset: .85 },
+           { opacity: 0, transform: 'translateX(-50%) translateY(8px) rotate(-2deg)' }],
+      { duration: 1900, easing: 'ease-out' });
     if (source) T.shake(source);
   };
 

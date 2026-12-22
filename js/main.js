@@ -17,12 +17,12 @@
 
 
   /* ---------- 1. 首頁四天列表 ---------- */
-  /* 旅途中今天那一列：「下一站 12:00 Amore 比薩」或「該出發了 13:30 植物園」 */
+  /* 旅途中今天那一列：「下一站 12:00 Amore 比薩」或「該走 13:30 植物園」 */
   const nextText = () => {
     const w = T.whereNow();
     if (!w || w.next < 0) return '';
     const it = w.stops[w.next];
-    return `${w.overdue ? '該出發了' : '下一站'} ${it.t} ${it.short || it.name}`;
+    return `${w.overdue ? '該走' : '下一站'} ${it.t} ${it.short || it.name}`;
   };
 
   function buildDayList() {
@@ -37,23 +37,27 @@
         <button type="button" class="drow${cls}" data-go="${k + 1}">
           <span class="mono dd">${d.date}</span>
           <span class="dn">
-            <span class="serif lname">${d.layer}・${d.name}</span>
+            <span class="serif lname">${d.name}</span>
             ${open ? `<span class="fk" data-tags>${teaser}</span>` : `<span class="blur fk" aria-hidden="true">${teaser}</span><span class="sr">還沒公開</span>`}
           </span>
           <span class="arr" aria-hidden="true">→</span>
         </button>`;
     }).join('');
+    $$('#dayList [data-tags]').forEach((el) => { el._final = el.textContent; });
   }
 
 
   /* ---------- 2. 縮放：手機以寬度為準，桌機以高度為準（整張海報剛好塞滿螢幕高度） ---------- */
   function fitStage() {
-    const w = document.documentElement.clientWidth || innerWidth, h = innerHeight;   // clientWidth：不被超出的內容撐寬
+    const vv = window.visualViewport;
+    const w = document.documentElement.clientWidth || innerWidth, h = vv ? vv.height : innerHeight;   // clientWidth：不被超出的內容撐寬；visualViewport：iOS 彈鍵盤時縮小
     const scale = w <= 640 ? w / 390 : h / 844;
     const height = Math.round(h / scale);           // 舞台高度跟著螢幕比例走
     stage.style.height = height + 'px';
     stage.style.left = (w - 390 * scale) / 2 + 'px';
+    stage.style.top = vv && vv.offsetTop ? vv.offsetTop + 'px' : '';
     stage.style.transform = `scale(${scale})`;
+    stage.classList.toggle('kbd', !!(vv && innerHeight - vv.height > 120));
     stage.style.setProperty('--cfs', (height < 760 ? 136 : 176) + 'px');   // 矮螢幕把章節數字縮小
     fitNumber();
   }
@@ -104,8 +108,8 @@
   /* 摘要解碼：字先亂跳，再從左到右一個個定下來（約 0.6 秒）。「・」不動 */
   const turn = [];                                   // 每一層輪到第幾組
   function decode(el, final) {
-    if (!el) return;
-    if (T.reduced) { el.textContent = final; return; }
+    if (!el || el._final === final) return;
+    if (T.reduced) { el._final = final; el.textContent = final; return; }
     el._final = final;
     const pool = final.replace(/[・ ]/g, '');
     let n = 0;
@@ -128,7 +132,7 @@
     ct.classList.toggle('overdue', !!(next && next.overdue));
     ct.textContent = ph === 'before' ? T.missionClock()
       : next ? (next.overdue ? 'T+' : 'T–') + T.formatHMS(Math.abs(next.left)) : '';
-    $('#clockName').textContent = next ? (next.overdue ? `該出發了・${next.name}` : next.name) : '';
+    $('#clockName').textContent = next ? (next.overdue ? `該走・${next.name}` : next.name) : '';
 
     // 右上座標：首頁每幾秒換一層，對應的那一列日期亮起
     if (current === 0 && !document.hidden) {
@@ -144,8 +148,9 @@
         if (tag) decode($$('.drow')[s].querySelector('[data-tags]'), nt || tag.w);
       }
       // 下一站換了（時間到了或打勾／跳過）就更新今天那一列
-      const row = T.phase() === 'during' && $$('.drow')[T.layerToday() - 1];
-      const el = row && row.querySelector('[data-tags]'), nt = nextText();
+      const ti = T.layerToday(), row = T.phase() === 'during' && $$('.drow')[ti - 1];
+      const el = row && row.querySelector('[data-tags]');
+      const nt = nextText() || (T.itinerary[ti]?.tags[0]?.w || '');
       if (el && nt && el._final !== nt) decode(el, nt);
     }
 
@@ -160,6 +165,7 @@
     const phaseChanged = T.phase(d) !== T.phase(days);
     days = d;
     buildDayList(); slot = -1;                      // 換日：「醒來」章、今天那一列跟著更新
+    if (current >= 1 && current <= 4) markKey = T.markNow(current);
     const num = $('#num');
     num.animate([{ transform: 'none' }, { transform: 'translateY(-30px) rotate(-6deg)', opacity: 0 }],
       { duration: T.ms(260), easing: 'ease-in' }).onfinish = () => {
@@ -181,10 +187,19 @@
   const isPanel = (p) => p > 20;                    // 分頁型的頁面（探索、記帳）：不動背景，直接換
   const panelOf = (p) => (isLedger(p) ? ledger : explore);
 
+  const exploreDays = () => Object.keys(T.itinerary).map(Number).filter((d) => T.itinerary[d]?.explore?.length);
+  const defaultExploreDay = () => {
+    const eds = exploreDays();
+    if (T.phase() === 'during' && eds.includes(T.layerToday())) return T.layerToday();
+    return eds[0] || 1;
+  };
   const pageFromHash = () => {
     if (location.hash === '#ledger') return 30;
     let m = location.hash.match(/^#explore(?:-([1-4]))?(?:-(d\d-[a-z]+))?$/);
-    if (m) return 20 + (+m[1] || Object.keys(T.itinerary).map(Number)[0]);
+    if (m) {
+      const want = +m[1];
+      return 20 + (exploreDays().includes(want) ? want : defaultExploreDay());
+    }
     m = location.hash.match(/^#day([1-4])$/);
     if (m) return +m[1];
     m = location.hash.match(/^#dream([1-4])$/);
@@ -199,7 +214,8 @@
   /* 底部分頁：目前在哪一頁就亮哪一顆 */
   function markTab(p) {
     [['#tabHome', !isPanel(p)], ['#tabExplore', isExplore(p)], ['#tabLedger', isLedger(p)]].forEach(([id, on]) => {
-      $(id).toggleAttribute('aria-current', on);
+      if (on) $(id).setAttribute('aria-current', 'page');
+      else $(id).removeAttribute('aria-current');
       $(id).classList.toggle('paper', on);
     });
   }
@@ -320,26 +336,37 @@
     addEventListener('hashchange', route);
     stage.addEventListener('scroll', () => { stage.scrollTop = 0; stage.scrollLeft = 0; });   // 防止畫面被推歪
 
-    $$('.drow').forEach((b) => b.addEventListener('click', () => goTo(+b.dataset.go)));
+    $('#dayList').addEventListener('click', (e) => {
+      const b = e.target.closest('.drow');
+      if (b) goTo(+b.dataset.go);
+    });
     $('#back').addEventListener('click', () => goTo(0));
     // 「今天」：旅途中直接進今天那一層並捲到現在這一站；其他時候回首頁
     $('#tabHome').addEventListener('click', () => {
       const t = T.phase() === 'during' && T.itinerary[T.layerToday()] ? T.layerToday() : 0;
-      if (t && current === t) { $('#cscroll').scrollTo({ top: 0 }); T.scrollToNow(); return; }
+      if (t && current === t) { $('#cscroll').scrollTo({ top: 0 }); T.scrollToNow(true); return; }
       goTo(t);
     });
     $('#tabLedger').addEventListener('click', () => goTo(30));
     $('#xback').addEventListener('click', () => backTo && goTo(backTo.day));
     $('#tabExplore').addEventListener('click', () => {
-      const d = current >= 1 && current <= 4 && T.itinerary[current] ? current
-              : isDream(current) && T.itinerary[current - 10] ? current - 10 : 0;
-      goTo(20 + (d || Object.keys(T.itinerary).map(Number)[0]));
+      const eds = exploreDays();
+      const d = current >= 1 && current <= 4 && eds.includes(current) ? current
+              : isDream(current) && eds.includes(current - 10) ? current - 10 : 0;
+      goTo(20 + (d || defaultExploreDay()));
     });
     $('#prev').addEventListener('click', () => goTo(current > 1 ? current - 1 : 0));
     $('#next').addEventListener('click', () => goTo(current < T.days.length ? current + 1 : 0));
     $$('[data-lock]').forEach((b) => b.addEventListener('click', () => T.toast(T.lockedText(), b)));
-    $('#mplanet').addEventListener('click', () => goTo(10 + current));
-    $('#wake').addEventListener('click', () => goTo(current - 10));
+    $('#mplanet').addEventListener('click', () => {
+      if (busy) return;
+      const layer = +$('#mplanet').dataset.layer || current;
+      if (layer >= 1 && layer <= 4) goTo(10 + layer);
+    });
+    $('#wake').addEventListener('click', () => {
+      if (busy || !isDream(current)) return;
+      goTo(current - 10);
+    });
 
     // 鍵盤：Esc 回首頁，左右鍵換層
     addEventListener('keydown', (e) => {
@@ -350,12 +377,19 @@
       if (e.key === 'ArrowLeft') goTo(current - 1);
     });
 
-    // 手機左右滑換層
-    let sx = 0, sy = 0;
-    chap.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    // 手機左右滑換層（避開 iOS 左邊緣返回手勢與斜向捲動）
+    let sx = -1, sy = 0;
+    chap.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1 || busy) { sx = -1; return; }
+      const x = e.touches[0].clientX;
+      sx = x < 28 ? -1 : x;
+      sy = e.touches[0].clientY;
+    }, { passive: true });
     chap.addEventListener('touchend', (e) => {
+      if (sx < 0 || chap.hidden || current < 1 || current > 4 || busy) { sx = -1; return; }
       const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
-      if (Math.abs(dx) < 60 || Math.abs(dy) > 50) return;
+      sx = -1;
+      if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
       if (dx < 0 && current < T.days.length) goTo(current + 1);
       if (dx > 0) goTo(current - 1);
     }, { passive: true });
@@ -413,8 +447,9 @@
   T.refreshLive = () => {
     markKey = null;
     tick();
-    const row = T.phase() === 'during' && $$('.drow')[T.layerToday() - 1];
-    const el = row && row.querySelector('[data-tags]'), nt = nextText();
+    const ti = T.layerToday(), row = T.phase() === 'during' && $$('.drow')[ti - 1];
+    const el = row && row.querySelector('[data-tags]');
+    const nt = nextText() || (T.itinerary[ti]?.tags[0]?.w || '');
     if (el && nt) { el._final = nt; el.textContent = nt; }
   };
 

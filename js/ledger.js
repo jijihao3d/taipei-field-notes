@@ -67,13 +67,17 @@
   }
 
   /* 把手機裡排隊的新增、修改、刪除依序送出 */
-  let flushing = false;
+  let flushing = false, inflightIds = null, pendingOps = false;
   async function flush() {
-    if (flushing || (!outbox.length && !ops.length) || !L.endpoint || !pass) return;
-    flushing = true;
+    if (flushing) { pendingOps = true; return; }
+    if ((!outbox.length && !ops.length) || !L.endpoint || !pass) return;
+    flushing = true; pendingOps = false;
     try {
       if (outbox.length) {
-        const j = await post({ action: 'add', entries: outbox });
+        const batch = outbox.slice();
+        inflightIds = new Set(batch.map((o) => o.id));
+        const j = await post({ action: 'add', entries: batch });
+        inflightIds = null;
         if (!j.ok) throw j;
       }
       while (ops.length) {
@@ -83,26 +87,29 @@
       }
       flushing = false;
       await pull();
+      if (pendingOps || ops.length || outbox.length) { pendingOps = false; await flush(); }
     } catch (e) {
+      inflightIds = null;
       flushing = false;
       state = e && e.error === 'pass' ? 'pass' : e && e.error ? 'error' : offlineState();
       if (state === 'pass') paint(); else paintStatus();
     }
   }
 
-  /* 修改、刪除：還沒上傳的新帳直接改手機裡的；已經在試算表的排進 ops */
+  /* 修改、刪除：還沒上傳的新帳直接改手機裡的；若正在上傳途中則補排進 ops，避免舊版覆蓋 */
   function saveEdit(entry) {
     const k = outbox.findIndex((o) => o.id === entry.id);
     if (k >= 0) { outbox[k] = entry; store.set('outbox', outbox); }
-    else {
+    if (k < 0 || (inflightIds && inflightIds.has(entry.id))) {
       ops = ops.filter((o) => !(o.action === 'update' && o.entry.id === entry.id));
       ops.push({ action: 'update', entry }); store.set('ops', ops);
     }
     paintList(); flush();
   }
   function remove(id) {
-    if (outbox.some((o) => o.id === id)) { outbox = outbox.filter((o) => o.id !== id); store.set('outbox', outbox); }
-    else {
+    const inBox = outbox.some((o) => o.id === id);
+    if (inBox) { outbox = outbox.filter((o) => o.id !== id); store.set('outbox', outbox); }
+    if (!inBox || (inflightIds && inflightIds.has(id))) {
       ops = ops.filter((o) => !(o.action === 'update' && o.entry.id === id));
       ops.push({ action: 'delete', id }); store.set('ops', ops);
     }
@@ -158,9 +165,9 @@
   }
 
   const STATUS = {
-    idle: '', sync: '', ok: '', offline: '沒有網路，連上會自動上傳',
-    error: '連不到帳本，稍後再試', pass: '通關密語不對，請重新輸入', nourl: '帳本還沒接上：先存在這支手機',
-    blocked: '這裡連不到帳本。',
+    idle: '', sync: '', ok: '', offline: '離線',
+    error: '連線失敗', pass: '密語錯誤', nourl: '僅存本機',
+    blocked: '',
   };
   function paintStatus() {
     const s = !L.endpoint ? 'nourl' : state;
@@ -171,7 +178,7 @@
     el.className = 'mono lstatus s-' + s;
     if (s === 'blocked' && L.site) {
       const a = document.createElement('a');
-      a.href = L.site + '#ledger'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = ' 到正式網址 ↗';
+      a.href = L.site + '#ledger'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '正式網址 ↗';
       el.appendChild(a);
     }
   }
@@ -181,13 +188,12 @@
       <form class="lform" id="lform" autocomplete="off">
         <div class="paper ledit" id="ledit" hidden><b id="leditname"></b><span><button type="button" id="ldelete">刪除</button><button type="button" id="lcancel">取消</button></span></div>
         <label class="lamount" for="lamt">
-          <span class="lq serif">花了多少？<em>點這裡輸入金額</em></span>
           <span class="lfield"><span class="mono">NT$</span>
             <input class="soft" id="lamt" type="text" inputmode="numeric" placeholder="0" aria-label="金額"></span></label>
         <div class="smoke lbox">
-          <label class="litem"><span class="lk2 serif">買了什麼</span><input id="litem" type="text" maxlength="60" placeholder="例：魚火巷晚餐"></label>
-          <div class="lline"><span class="serif">誰付的</span><span class="chips" id="lpayer">${chips('payer', [me || M[0]], false)}</span></div>
-          <div class="lline"><span class="serif">誰要分</span><span class="chips" id="lsplit">${chips('split', DEF, true)}</span></div>
+          <label class="litem"><span class="lk2 serif">項目</span><input id="litem" type="text" maxlength="60"></label>
+          <div class="lline"><span class="serif">付</span><span class="chips" id="lpayer">${chips('payer', [me || M[0]], false)}</span></div>
+          <div class="lline"><span class="serif">分</span><span class="chips" id="lsplit">${chips('split', DEF, true)}</span></div>
         </div>
         <p class="mono lper" id="lper"></p>
         <button type="submit" class="paper bob ladd" id="lsubmit">新增</button>
@@ -208,8 +214,8 @@
       <div class="lday mono"><span>${esc(g.date)}</span><span>${money(g.items.reduce((s, e) => s + e.amount, 0))}</span></div>
       <div class="smoke lrows">${g.items.map((e) => `
         <button type="button" class="lrow${e.pending ? ' pending' : ''}${e.id === editing ? ' editing' : ''}" data-edit="${esc(e.id)}" aria-label="修改 ${esc(e.item || '這一筆')}">
-          <span class="lr1"><span class="serif">${esc(e.item || '（沒寫項目）')}</span><span class="mono">${money(e.amount)}</span></span>
-          <span class="lr2">${esc(face(e.payer))}付・${e.split.length === M.length ? '大家' : e.split.map(face).map(esc).join('')}分${e.pending ? '・<b>待上傳</b>' : ''}</span>
+          <span class="lr1"><span class="serif">${esc(e.item || '未命名')}</span><span class="mono">${money(e.amount)}</span></span>
+          <span class="lr2">${esc(face(e.payer))}付／${e.split.length === M.length ? '大家' : e.split.map(face).map(esc).join('')}${e.pending ? '・<b>待上傳</b>' : ''}</span>
         </button>`).join('')}</div>`).join('');
   }
 
@@ -219,18 +225,18 @@
     const s = T.settle(list);
     const pend = list.filter((e) => e.pending).length;
     return `
-      <div class="ltotal"><span class="mono">總共</span><span class="soft">${money(s.total)}</span></div>
+      <div class="ltotal"><span class="mono">總計</span><span class="soft">${money(s.total)}</span></div>
       ${pend ? `<p class="mono lwarn">${pend} 筆待上傳</p>` : ''}
       ${s.moves.length ? s.moves.map((x) => `
         <div class="paper lmove"><span class="serif">${esc(x.from)}</span><span class="arrow">→</span><span class="serif">${esc(x.to)}</span><span class="soft">${money(x.v)}</span></div>`).join('')
-        : '<p class="lempty">不用互相轉帳</p>'}
-      <button type="button" class="smoke mono lcopy" id="lcopy">複製到 LINE</button>
+        : '<p class="lempty">已結清</p>'}
+      <button type="button" class="smoke mono lcopy" id="lcopy">複製</button>
       <div class="smoke lrows lsum">
-        <div class="lhead mono"><span></span><span>付了</span><span>該分</span><span>差額</span></div>
+        <div class="lhead mono"><span></span><span>付</span><span>分</span><span>差</span></div>
         ${M.map((m) => {
-          const d = s.paid[m] - s.owe[m];
+          const r = Math.round(s.paid[m] - s.owe[m]);
           return `<div class="lper4"><span class="serif">${esc(m)}</span><span class="mono">${money(s.paid[m])}</span>
-            <span class="mono">${money(s.owe[m])}</span><span class="mono ${d >= 0 ? 'pos' : 'neg'}">${d >= 0 ? '+' : '−'}${Math.round(Math.abs(d)).toLocaleString('en-US')}</span></div>`;
+            <span class="mono">${money(s.owe[m])}</span><span class="mono ${r >= 0 ? 'pos' : 'neg'}">${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r).toLocaleString('en-US')}</span></div>`;
         }).join('')}
       </div>`;
   }
@@ -238,8 +244,8 @@
   /* 複製成文字（貼到 LINE 群組用） */
   function settleText() {
     const s = T.settle(all());
-    return [`聖誕假期 台北 藍星｜結算`, `總共 ${money(s.total)}`, '',
-      ...(s.moves.length ? s.moves.map((x) => `${x.from} → ${x.to}　${money(x.v)}`) : ['不用互相轉帳']), '',
+    return [`台北藍星結算`, `總計 ${money(s.total)}`, '',
+      ...(s.moves.length ? s.moves.map((x) => `${x.from} → ${x.to}　${money(x.v)}`) : ['已結清']), '',
       ...M.map((m) => `${m}：付 ${money(s.paid[m])}／分 ${money(s.owe[m])}`)].join('\n');
   }
 
@@ -250,13 +256,13 @@
         <h2 class="serif">你是誰？</h2>
         <div class="chips" id="lme">${chips('me', me ? [me] : [], false)}</div>
         ${L.endpoint ? `<label class="lpass"><span>通關密語</span><input id="lpass" type="text" value="${esc(pass)}" placeholder="${esc(L.passHint)}" autocomplete="off" autocapitalize="off"></label>` : ''}
-        <button type="submit" class="paper ladd">好了</button>
+        <button type="submit" class="paper ladd">確定</button>
       </form>`;
   }
 
   function paint() {
     const ready = me && (pass || !L.endpoint) && state !== 'pass';
-    $('#lme-btn').textContent = me ? `你是 ${me} ›` : '你是誰？';
+    $('#lme-btn').textContent = me ? me : '你是誰？';
     $$('#ltabs [data-ltab]').forEach((b) => {
       const on = b.dataset.ltab === tab;
       b.classList.toggle('paper', on); b.setAttribute('aria-selected', on);
@@ -290,17 +296,34 @@
     $('#lgate').addEventListener('submit', (e) => {
       e.preventDefault();
       const pick = $('#lme .chip.on');
-      if (!pick) { T.toast('先選你是誰', $('#lme')); return; }
+      if (!pick) { T.toast('選身分', $('#lme')); return; }
       me = pick.dataset.me; store.set('me', me);
       if ($('#lpass')) { pass = $('#lpass').value.trim(); store.set('pass', pass); }
-      if (L.endpoint && !pass) { T.toast('還要通關密語', $('#lpass')); return; }
+      if (L.endpoint && !pass) { T.toast('填密語', $('#lpass')); return; }
       state = 'idle';
       paint(); pull().then(flush);
     });
   }
 
+  let delTimer = 0, submitting = false;
+  function parseAmt(raw) {
+    const s = String(raw || '').replace(/,/g, '').trim();
+    if (!s || s.startsWith('-')) return 0;
+    if (s.includes('.')) {
+      const n = Math.round(parseFloat(s));
+      return Number.isFinite(n) && n > 0 ? Math.min(n, 9999999) : 0;
+    }
+    const digits = s.replace(/[^\d]/g, '').slice(0, 7);
+    return digits ? Number(digits) : 0;
+  }
+  function resetDeleteBtn() {
+    clearTimeout(delTimer);
+    const b = $('#ldelete');
+    if (b) { b.dataset.armed = ''; b.textContent = '刪除'; }
+  }
+
   function perPerson() {
-    const amt = Number($('#lamt').value.replace(/[^\d]/g, '')) || 0;
+    const amt = parseAmt($('#lamt').value);
     const n = $$('#lsplit .chip.on').length;
     $('#lper').textContent = amt && n ? `每人 ${money(amt / n)}` : '';
   }
@@ -308,8 +331,13 @@
   function bindForm() {
     const amt = $('#lamt');
     amt.addEventListener('input', () => {
-      const v = amt.value.replace(/[^\d]/g, '').slice(0, 7);
-      amt.value = v ? Number(v).toLocaleString('en-US') : '';
+      const raw = amt.value.replace(/,/g, '').trim();
+      if (raw.includes('.') && /^\d+\.\d{1,2}$/.test(raw)) {
+        perPerson();
+        return;
+      }
+      const n = parseAmt(raw);
+      amt.value = n ? n.toLocaleString('en-US') : '';
       perPerson();
     });
     $$('#lpayer .chip').forEach((b) => b.addEventListener('click', () => toggleChip(b, true)));
@@ -319,20 +347,24 @@
     $('#ldelete').addEventListener('click', (ev) => {
       const b = ev.currentTarget;
       if (b.dataset.armed !== '1') {                 // 按兩次才刪，避免誤觸（不用跳出確認視窗）
-        b.dataset.armed = '1'; b.textContent = '再按一次';
-        setTimeout(() => { if (b.isConnected) { b.dataset.armed = ''; b.textContent = '刪除'; } }, 3000);
+        clearTimeout(delTimer);
+        b.dataset.armed = '1'; b.textContent = '確定？';
+        delTimer = setTimeout(() => { if (b.isConnected) { b.dataset.armed = ''; b.textContent = '刪除'; } }, 3000);
         return;
       }
-      b.dataset.armed = ''; b.textContent = '刪除';
+      resetDeleteBtn();
       remove(editing);
     });
     $('#lform').addEventListener('submit', (e) => {
       e.preventDefault();
-      const amount = Number(amt.value.replace(/[^\d]/g, ''));
+      if (submitting) return;
+      const amount = parseAmt(amt.value);
       const split = $$('#lsplit .chip.on').map((c) => c.dataset.split);
       const payer = ($('#lpayer .chip.on') || {}).dataset?.payer;
-      if (!amount) { T.toast('金額還沒填', amt); return; }
-      if (!split.length) { T.toast('至少要有一個人分', $('#lsplit')); return; }
+      if (!amount) { T.toast('填金額', amt); return; }
+      if (!split.length) { T.toast('選分攤人', $('#lsplit')); return; }
+      submitting = true;
+      setTimeout(() => { submitting = false; }, 400);
       const item = $('#litem').value.trim();
       if (editing) {
         const old = all().find((x) => x.id === editing);
@@ -364,18 +396,20 @@
   function startEdit(id) {
     const e = all().find((x) => x.id === id);
     if (!e) return;
+    resetDeleteBtn();
     editing = id;
-    $('#lamt').value = e.amount.toLocaleString('en-US');
+    $('#lamt').value = Math.round(e.amount).toLocaleString('en-US');
     $('#litem').value = e.item;
     setPayer(e.payer); setChips(e.split); perPerson();
     $('#ledit').hidden = false;
-    $('#leditname').textContent = '修改：' + (e.item || '這一筆');
-    $('#lsubmit').textContent = '儲存修改';
+    $('#leditname').textContent = e.item || '修改';
+    $('#lsubmit').textContent = '儲存';
     $('#lsubmit').classList.add('save');
     $('#lscroll').scrollTo({ top: 0, behavior: T.reduced ? 'auto' : 'smooth' });
     paintList();
   }
   function cancelEdit() {
+    resetDeleteBtn();
     editing = '';
     if (!$('#lform')) return;
     $('#ledit').hidden = true;
@@ -392,13 +426,27 @@
 
   function bindSettle() {
     $('#lcopy').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(settleText()); T.toast('已複製'); }
-      catch (e) { T.toast('這裡不能複製，請截圖'); }
+      const txt = settleText();
+      try {
+        await navigator.clipboard.writeText(txt);
+        T.toast('已複製');
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;top:-9999px;left:0;font-size:16px;opacity:0;';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+        ta.remove();
+        T.toast(ok ? '已複製' : '請截圖');
+      }
     });
   }
 
   /* 只綁一次的事件 */
-  $$('#ltabs [data-ltab]').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.ltab; editing = ''; paint(); T.ledgerIn(true); }));
+  $$('#ltabs [data-ltab]').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.ltab; resetDeleteBtn(); editing = ''; paint(); T.ledgerIn(true); }));
   $('#lme-btn').addEventListener('click', () => { me = ''; paint(); });
   addEventListener('online', () => flush());
 
@@ -406,7 +454,11 @@
     paint();
     pull().then(flush);
     clearInterval(timer);
-    timer = setInterval(() => { if (!document.hidden && !$('#ledger').hidden) pull().then(paintList); }, 30000);
+    timer = setInterval(() => {
+      if (document.hidden || $('#ledger').hidden) return;
+      if (outbox.length || ops.length) flush();
+      else pull();
+    }, 30000);
   };
 
   T.ledgerIn = (bodyOnly) => {

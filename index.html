@@ -7,11 +7,11 @@
   <title>聖誕假期 台北 藍星 — 出發倒數</title>
 
   <!-- 分享到 LINE / FB 時的預覽。og:image 上線後要換成完整網址 -->
-  <meta name="description" content="12/25–28 四天行程：每天幾點去哪、下一站在哪，還有記帳。">
+  <meta name="description" content="12/25–28 台北四天行程與記帳。">
   <meta property="og:type" content="website">
   <meta property="og:title" content="聖誕假期 台北 藍星｜12/25–28 四天行程">
-  <meta property="og:description" content="12/25–28 四天行程：每天幾點去哪、下一站在哪，還有記帳。">
-  <meta property="og:image" content="https://jijihao3d.github.io/taipei-field-notes/assets/og.jpg?v=20261222b">
+  <meta property="og:description" content="12/25–28 台北四天行程與記帳。">
+  <meta property="og:image" content="https://jijihao3d.github.io/taipei-field-notes/assets/og.jpg?v=20261222d">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon.svg">
 
@@ -20,10 +20,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&family=Noto+Sans+TC:wght@400;500;700;900&family=Fraunces:opsz,wght,SOFT@9..144,700..900,0..100&family=Space+Mono:wght@400;700&display=swap">
 
-  <link rel="stylesheet" href="css/tokens.css?v=20261222b">
-  <link rel="stylesheet" href="css/scene.css?v=20261222b">
-  <link rel="stylesheet" href="css/layout.css?v=20261222b">
-  <link rel="stylesheet" href="css/intro.css?v=20261222b">
+  <link rel="stylesheet" href="css/tokens.css?v=20261222d">
+  <link rel="stylesheet" href="css/scene.css?v=20261222d">
+  <link rel="stylesheet" href="css/layout.css?v=20261222d">
+  <link rel="stylesheet" href="css/intro.css?v=20261222d">
 </head>
 <body>
 <div id="stage">
@@ -49,7 +49,6 @@
         <span class="c-label" id="clockName"></span>
       </div>
       <div class="mono coord" id="coord" data-in aria-hidden="true"></div>
-      <span class="sr">座標 12/25 解鎖</span>
     </div>
 
     <!-- 主資訊：出發倒數 15 天。貼紙、數字、換頁時間綁成一組 -->
@@ -71,7 +70,7 @@
   <!-- ④ 章節頁（四天共用一個版面，內容由 js/chapter.js 填入） -->
   <section id="chap" class="view" hidden aria-live="polite">
     <div class="top">
-      <button type="button" class="paper back" id="back" data-cin>← 回到地面</button>
+      <button type="button" class="paper back" id="back" data-cin>← 首頁</button>
       <div class="mono coord" id="ccoord" data-cin aria-hidden="true"></div>
     </div>
     <div class="cscroll" id="cscroll">
@@ -98,15 +97,9 @@
   <section id="dreamv" class="view" hidden aria-live="polite">
     <div class="top">
       <button type="button" class="paper back" id="wake" data-din>↑ 醒來</button>
-      <div class="mono coord dcoord" data-din aria-hidden="true">
-        <span class="c-label">?? · 夢裡沒有座標</span><span>N ??°??′??″</span><span>E ???°??′??″</span>
-      </div>
     </div>
     <div class="dbody">
-      <div class="mono dsub" data-din>第 ? 層之下・隨時可以醒來</div>
       <h1 class="dtitle" data-din>夢中夢</h1>
-      <p class="dmood blur" id="dmood" data-din aria-hidden="true"></p>
-      <span class="sr">還沒排的晚上看不清</span>
       <div class="nights" id="nights" data-din></div>
     </div>
   </section>
@@ -143,28 +136,28 @@
   </nav>
 
   <!-- ⑦ 轉場用的元件 -->
-  <div id="dive" class="paper" aria-hidden="true"><span class="dl" id="dl"></span><span class="dm">下潛中 ↓</span></div>
+  <div id="dive" class="paper" aria-hidden="true"><span class="dl" id="dl"></span></div>
   <div id="toast" class="paper" role="status"></div>
   <div id="intro">
     <div class="l1"><span id="i1"></span><span class="cur"></span></div>
     <div class="l2" id="i2"></div>
-    <div class="skip">點一下略過</div>
+    <div class="skip">略過</div>
   </div>
 </div>
 
 <!-- 程式（順序不能換：後面的檔案會用到前面的東西）
      ?v=日期：更新檔案後改這個日期，手機才不會用到舊的快取 -->
-<script src="js/config.js?v=20261222b"></script>
-<script src="js/ui.js?v=20261222b"></script>
-<script src="js/scene.js?v=20261222b"></script>
-<script src="js/countdown.js?v=20261222b"></script>
-<script src="js/coords.js?v=20261222b"></script>
-<script src="js/itinerary.js?v=20261222b"></script>
-<script src="js/chapter.js?v=20261222b"></script>
-<script src="js/explore.js?v=20261222b"></script>
-<script src="js/ledger.js?v=20261222b"></script>
-<script src="js/dream.js?v=20261222b"></script>
-<script src="js/intro.js?v=20261222b"></script>
-<script src="js/main.js?v=20261222b"></script>
+<script src="js/config.js?v=20261222d"></script>
+<script src="js/ui.js?v=20261222d"></script>
+<script src="js/scene.js?v=20261222d"></script>
+<script src="js/countdown.js?v=20261222d"></script>
+<script src="js/coords.js?v=20261222d"></script>
+<script src="js/itinerary.js?v=20261222d"></script>
+<script src="js/chapter.js?v=20261222d"></script>
+<script src="js/explore.js?v=20261222d"></script>
+<script src="js/ledger.js?v=20261222d"></script>
+<script src="js/dream.js?v=20261222d"></script>
+<script src="js/intro.js?v=20261222d"></script>
+<script src="js/main.js?v=20261222d"></script>
 </body>
 </html>

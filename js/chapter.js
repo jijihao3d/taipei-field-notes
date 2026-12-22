@@ -14,9 +14,9 @@
   /* 展開後的資訊：地址、營業、交通、地圖、官網、不去了 */
   T.infoHtml = (it, id) => {
     const rows = (it.info || []).map(([k, v]) => `<div class="ir"><span class="mono ik">${esc(k)}</span><span>${esc(v)}</span></div>`).join('');
-    const skip = id ? `<button type="button" class="skipbtn" data-skip="${id}">${T.isSkipped(id) ? '恢復這站' : '不去了'}</button>` : '';
+    const skip = id ? `<button type="button" class="skipbtn" data-skip="${id}">${T.isSkipped(id) ? '恢復' : '不去了'}</button>` : '';
     const links = [
-      it.map ? `<a class="paper lnk" href="${T.mapLink(it.map)}" target="_blank" rel="noopener">地圖搜尋 ↗</a>` : '',
+      it.map ? `<a class="paper lnk" href="${T.mapLink(it.map)}" target="_blank" rel="noopener">地圖 ↗</a>` : '',
       it.url ? `<a class="paper lnk" href="${esc(it.url)}" target="_blank" rel="noopener">官網 ↗</a>` : '',
       skip,
     ].join('');
@@ -40,7 +40,7 @@
             ${it.note ? `<div class="snote">${esc(it.note)}</div>` : ''}
             <div class="sinfo" hidden>${T.infoHtml(it, id)}</div>
             ${it.explore ? `<a class="exlink" href="#explore-${i}-${it.explore}">${picked.length
-              ? picked.map((p) => esc(p.name)).join('、') : `${count} 個候選`} →</a>` : ''}
+              ? picked.map((p) => esc(p.name)).join('、') : `候選 ${count}`} →</a>` : ''}
           </div>
         </article>`;
     }).join('');
@@ -67,30 +67,38 @@
     const w = T.whereNow(i);
     const stops = $$('#real .tl .stop');
     $$('#real .nextTag, #real .nowTag').forEach((e) => e.remove());
+    const allDone = !!(w && w.next < 0 && w.cur >= 0 && T.isDone(`d${i}-t${w.cur}`));
+    const showCur = !!w && w.cur >= 0 && !allDone;
     stops.forEach((el, k) => {
-      const past = !!w && k < (w.cur >= 0 ? w.cur : (w.next >= 0 ? w.next : stops.length));
+      const past = !!w && k < (showCur ? w.cur : (w.next >= 0 ? w.next : stops.length));
       el.classList.toggle('past', past);
-      el.classList.toggle('cur', !!w && k === w.cur);
+      el.classList.toggle('cur', showCur && k === w.cur);
       el.classList.toggle('next', !!w && k === w.next);
       el.classList.toggle('overdue', !!w && k === w.next && w.overdue);
     });
-    if (w && w.cur >= 0 && stops[w.cur]) {
+    if (showCur && stops[w.cur]) {
       stops[w.cur].querySelector('.stime').insertAdjacentHTML('beforeend', '<span class="nowTag">現在</span>');
     }
     if (w && w.next >= 0 && stops[w.next]) {
-      const label = w.overdue ? '該出發了' : '下一站';
+      const label = w.overdue ? '該走了' : '下一站';
       stops[w.next].querySelector('.stime').insertAdjacentHTML('beforeend', `<span class="paper nextTag${w.overdue ? ' overdue' : ''}">${label}</span>`);
     }
-    return w ? `${w.cur},${w.next},${w.overdue ? 1 : 0}` : '';
+    return w ? `${showCur ? w.cur : -1},${w.next},${w.overdue ? 1 : 0}` : '';
   };
 
-  /* 捲到現在這一站（下一站就在它下面）；還沒開始就不捲 */
-  T.scrollToNow = () => {
-    const stop = $('#real .stop.cur') || $('#real .stop.next');
+  /* 不受 transform / scale 影響的元素在捲動容器內的位置 */
+  const offsetIn = (el, box) => {
+    let y = 0;
+    for (let e = el; e && e !== box; e = e.offsetParent) y += e.offsetTop;
+    return y;
+  };
+
+  /* 捲到現在這一站（自動進章節時還沒開始就不捲，以免把標題與行星捲走；手動點「今天」才 fallback 到 .next） */
+  T.scrollToNow = (allowNext = false) => {
+    const stop = $('#real .stop.cur') || $('#real .stop.next.overdue') || (allowNext ? $('#real .stop.next') : null);
     if (!stop) return false;
     const sc = $('#cscroll');
-    const k = sc.getBoundingClientRect().height / sc.clientHeight || 1;
-    sc.scrollTop += (stop.getBoundingClientRect().top - sc.getBoundingClientRect().top) / k - 12;
+    sc.scrollTop = Math.max(0, offsetIn(stop, sc) - 12);
     return true;
   };
 
@@ -100,12 +108,11 @@
     const stop = link && link.closest('.stop');
     if (!stop) return;
     const sc = $('#cscroll');
-    const k = sc.getBoundingClientRect().height / sc.clientHeight || 1;   // 舞台有縮放
-    sc.scrollTop += (stop.getBoundingClientRect().top - sc.getBoundingClientRect().top) / k - sc.clientHeight / 3;
+    sc.scrollTop = Math.max(0, offsetIn(stop, sc) - sc.clientHeight / 3);
     stop.classList.remove('flash'); void stop.offsetWidth; stop.classList.add('flash');
   };
 
-  /* 時間軸上的點擊：展開資訊、打勾、不去了 */
+  /* 時間軸上的點擊：展開資訊、打勾、不去了（打勾與跳過互斥） */
   T.bindStops = (root, day) => {
     root.querySelectorAll('.more').forEach((b) => b.addEventListener('click', () => {
       const info = b.parentNode.querySelector('.sinfo');
@@ -115,18 +122,30 @@
       b.querySelector('.tw').textContent = open ? '－' : '＋';
     }));
     root.querySelectorAll('.chk').forEach((b) => b.addEventListener('click', () => {
-      const card = b.closest('.stop');
-      const on = T.toggleDone(card.dataset.id);
+      const card = b.closest('.stop'), id = card.dataset.id;
+      const on = T.toggleDone(id);
       card.classList.toggle('done', on);
       b.setAttribute('aria-pressed', on);
+      if (on && T.isSkipped(id)) {
+        T.toggleSkip(id);
+        card.classList.remove('skipped');
+        const sb = card.querySelector('.skipbtn');
+        if (sb) sb.textContent = '不去了';
+      }
       if (day) T.markNow(day);
       if (T.refreshLive) T.refreshLive();
     }));
     root.querySelectorAll('.skipbtn').forEach((b) => b.addEventListener('click', () => {
-      const card = b.closest('.stop');
-      const sk = T.toggleSkip(b.dataset.skip);
+      const card = b.closest('.stop'), id = b.dataset.skip;
+      const sk = T.toggleSkip(id);
       card.classList.toggle('skipped', sk);
-      b.textContent = sk ? '恢復這站' : '不去了';
+      b.textContent = sk ? '恢復' : '不去了';
+      if (sk && T.isDone(id)) {
+        T.toggleDone(id);
+        card.classList.remove('done');
+        const cb = card.querySelector('.chk');
+        if (cb) cb.setAttribute('aria-pressed', false);
+      }
       if (day) T.markNow(day);
       if (T.refreshLive) T.refreshLive();
     }));
@@ -181,8 +200,8 @@
     // 這一層的神秘行星（夢中夢入口）
     T.placePlanet(i);
 
-    $('#prev').textContent = i > 1 ? `← ${T.days[i - 2].layer}` : '↑ 回到地面';
-    $('#next').textContent = i < T.days.length ? `${T.days[i].layer} →` : '醒來 ↑';
+    $('#prev').textContent = i > 1 ? `← ${T.days[i - 2].layer}` : '← 首頁';
+    $('#next').textContent = i < T.days.length ? `${T.days[i].layer} →` : '首頁 →';
     $('#cscroll').scrollTop = 0;
   };
 

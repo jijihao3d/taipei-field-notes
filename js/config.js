@@ -28,7 +28,7 @@ window.TFN = {
    *   cards  這一天還沒公開時，顯示幾張模糊的行程卡
    *   draft  true＝名字還是暫名（畫面會貼一張「暫名」） */
   days: [
-    { n: '01', date: '12/25（五）', layer: '第一層', name: '序之夢',   hue: 195, cards: 1, draft: true,
+    { n: '01', date: '12/25（五）', layer: '第一層', name: '序之夢',   hue: 195, cards: 1,
       mood: '先在台中做一場暖身的夢。' },
     { n: '02', date: '12/26（六）', layer: '第二層', name: '南之夢',   hue: 290, cards: 1,
       mood: '記憶被收在牆裡，夜裡有一場只開一次的演出。' },
@@ -45,9 +45,8 @@ window.TFN = {
    *   planets  神秘行星在各層的位置（x, y 以 390 寬的設計稿為準） */
   night: {
     name: '夢中夢',
-    nights: [1, 2, 3],
-    planets: { 1: { x: 318, y: 238 }, 2: { x: 350, y: 184 }, 3: { x: 346, y: 330 } },
-    lockedMessage: '夢中夢・12/25 解鎖',
+    nights: [3],
+    planets: { 3: { x: 332, y: 166 } },
   },
 
   /* 右上遙測座標

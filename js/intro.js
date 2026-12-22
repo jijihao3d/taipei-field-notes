@@ -28,7 +28,7 @@
     };
 
     /* 1. 打字 */
-    const line1 = '聖誕假期 台北 藍星', line2 = '2026.12.25 — 12.28';
+    const line1 = '聖誕假期 台北 藍星', line2 = '12/25–28';
     let k = 0;
     typer = setInterval(() => {
       k++;

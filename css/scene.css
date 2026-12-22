@@ -30,8 +30,8 @@
 .px1   { animation: px1 26s ease-in-out infinite; }
 .px2   { animation: px2 34s ease-in-out infinite; }
 .wob   { animation: wob 12s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-.tw    { animation: tw 3.4s ease-in-out infinite; }
-.tw:nth-child(2n) { animation-delay: 1.3s; }
+#bg .tw, #dreambg .tw { animation: tw 3.4s ease-in-out infinite; }
+#bg .tw:nth-child(2n), #dreambg .tw:nth-child(2n) { animation-delay: 1.3s; }
 .dash  { animation: dash .9s linear infinite; }
 .shoot { animation: shoot 9s linear infinite; opacity: 0; }
 .bump  { animation: bump .5s ease-in-out infinite; }
