@@ -17,12 +17,12 @@
 
 
   /* ---------- 1. 首頁四天列表 ---------- */
-  /* 旅途中今天那一列：「下一站 16:30 Mangasick」 */
+  /* 旅途中今天那一列：「下一站 12:00 Amore 比薩」或「該出發了 13:30 植物園」 */
   const nextText = () => {
     const w = T.whereNow();
     if (!w || w.next < 0) return '';
     const it = w.stops[w.next];
-    return `下一站 ${it.t} ${it.name}`;
+    return `${w.overdue ? '該出發了' : '下一站'} ${it.t} ${it.short || it.name}`;
   };
 
   function buildDayList() {
@@ -120,12 +120,15 @@
   /* 每秒更新左上任務時鐘；過了台北午夜就讓大數字翻頁 */
   let slot = -1, markKey = null;
   function tick() {
-    // 左上時鐘：出發前倒數到 12/25；旅途中倒數到今天下一個固定時間；結束後不顯示
-    const ph = T.phase(), next = T.nextAnchor();
+    // 左上時鐘：出發前倒數到 12/25；旅途中倒數到「下一站」（逾時則顯示 T+ 與「該出發了」）；結束後不顯示
+    const ph = T.phase(), next = T.nextClock();
     const showClock = ph === 'before' || !!next;
     $('#clock').style.visibility = showClock ? '' : 'hidden';
-    $('#clockTime').textContent = ph === 'before' ? T.missionClock() : next ? 'T–' + T.formatHMS(next.left) : '';
-    $('#clockName').textContent = next ? next.name : '';
+    const ct = $('#clockTime');
+    ct.classList.toggle('overdue', !!(next && next.overdue));
+    ct.textContent = ph === 'before' ? T.missionClock()
+      : next ? (next.overdue ? 'T+' : 'T–') + T.formatHMS(Math.abs(next.left)) : '';
+    $('#clockName').textContent = next ? (next.overdue ? `該出發了・${next.name}` : next.name) : '';
 
     // 右上座標：首頁每幾秒換一層，對應的那一列日期亮起
     if (current === 0 && !document.hidden) {
@@ -140,15 +143,15 @@
         const nt = s + 1 === T.layerToday() ? nextText() : '';   // 今天那一列固定顯示下一站
         if (tag) decode($$('.drow')[s].querySelector('[data-tags]'), nt || tag.w);
       }
-      // 下一站換了（時間到了）就更新今天那一列
+      // 下一站換了（時間到了或打勾／跳過）就更新今天那一列
       const row = T.phase() === 'during' && $$('.drow')[T.layerToday() - 1];
       const el = row && row.querySelector('[data-tags]'), nt = nextText();
       if (el && nt && el._final !== nt) decode(el, nt);
     }
 
-    // 正在看今天那一層：時間到了就把「下一站」貼紙移過去
+    // 正在看今天那一層：狀態變了就重畫「現在／下一站／該出發了」
     if (current >= 1 && current <= 4 && current === T.layerToday()) {
-      const w = T.whereNow(current), key = w ? `${w.cur},${w.next}` : '';
+      const w = T.whereNow(current), key = w ? `${w.cur},${w.next},${w.overdue ? 1 : 0}` : '';
       if (key !== markKey) markKey = T.markNow(current);
     } else markKey = null;
 
@@ -406,6 +409,14 @@
     }
     [1200, 3600, 6000].forEach((t) => setTimeout(() => fitNumber(), t));   // 開場與字型都到齊後再保險量幾次
   }
+
+  T.refreshLive = () => {
+    markKey = null;
+    tick();
+    const row = T.phase() === 'during' && $$('.drow')[T.layerToday() - 1];
+    const el = row && row.querySelector('[data-tags]'), nt = nextText();
+    if (el && nt) { el._final = nt; el.textContent = nt; }
+  };
 
   T.drawScene($('#bg'));
   T.drawDream($('#dreambg'));

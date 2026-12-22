@@ -355,12 +355,25 @@ input { font: inherit; color: inherit; background: none; border: 0; padding: 0; 
 .nb-t { font-size: 10px; line-height: 15px; color: #C9C2E0; }
 .nb-t a { color: var(--pink); text-decoration: none; }
 
-/* 旅途中的今天：過去的站變淡、下一站貼紙（js/chapter.js 的 markNow） */
+/* 旅途中的今天：過去的站變淡、正在進行的「現在」、下一站「下一站／該出發了」、不去了（js/chapter.js） */
+.clock .c-time.overdue { color: var(--orange); }
 .stop.past .stime, .stop.past .sname, .stop.past .snote, .stop.past .exlink { opacity: .42; }
+.nowTag { display: inline-block; margin-left: 2px; padding: 0 6px; border: 1px solid var(--gold); border-radius: 3px;
+          font: 700 11px/16px 'Noto Serif TC', serif; letter-spacing: .12em; color: var(--gold); }
 .nextTag { --r: -5deg; display: inline-block; transform: rotate(var(--r)); margin-left: 4px; padding: 1px 8px;
            font: 900 12px/18px 'Noto Serif TC', serif; letter-spacing: .12em; color: var(--ink); }
+.nextTag.overdue { background: var(--orange); color: #1A1410; }
+.stop.cur { box-shadow: inset 3px 0 0 rgba(232,181,48,.5); margin-left: -10px; padding-left: 10px; }
 .stop.next { box-shadow: inset 3px 0 0 var(--gold); margin-left: -10px; padding-left: 10px; }
-.s-anchor.next { box-shadow: inset 3px 0 0 var(--orange); }
+.s-anchor.next, .stop.next.overdue { box-shadow: inset 3px 0 0 var(--orange); }
+.stop.skipped .stime, .stop.skipped .snote, .stop.skipped .exlink { opacity: .32; }
+.stop.skipped .sname { opacity: .38; text-decoration: line-through; }
+.stop.skipped .chk { opacity: .28; }
+.lnks { align-items: center; flex-wrap: wrap; }
+.skipbtn { margin-left: auto; padding: 3px 10px; border-radius: 6px; border: 1px solid rgba(243,230,204,.38);
+           font-size: 12px; line-height: 18px; color: var(--sub); position: relative; }
+.skipbtn::before { content: ''; position: absolute; inset: -10px -6px; }
+.stop.skipped .skipbtn { border-color: var(--gold); color: var(--gold); }
 
 /* 單手好按：圓圈、展開、候選連結的可點範圍放大到約 44px，外觀不變 */
 .chk::before { content: ''; position: absolute; inset: -12px; }

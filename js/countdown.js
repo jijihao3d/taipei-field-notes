@@ -47,34 +47,47 @@
     return { tag: '醒了', num: String(T.tripLength), unit: '層' };
   };
 
-  /* 旅途中左上時鐘：今天下一個固定時間（橘色那一站）還剩多久；都過了就回傳 null */
-  T.nextAnchor = () => {
-    if (T.phase() !== 'during') return null;
-    const day = T.itinerary[T.layerToday()];
-    if (!day) return null;
-    const n = taipeiNow(), nowSec = n.getUTCHours() * 3600 + n.getUTCMinutes() * 60 + n.getUTCSeconds();
-    for (const it of day.timeline) {
-      const m = it.s === 'anchor' && it.t.match(/^(\d{1,2}):(\d{2})/);
-      if (!m) continue;
-      const left = +m[1] * 3600 + +m[2] * 60 - nowSec;
-      if (left > 0) return { name: it.name, left };
-    }
-    return null;
-  };
-
-  /* 旅途中：今天走到哪一站。cur＝已經開始的最後一站，next＝下一站（時間還沒到的第一站）
+  /* 旅途中：今天走到哪一站（時間＋打勾＋跳過一起算）
+   *   cur      目前正在進行的最後一站（顯示「現在」）
+   *   next     下一站（還沒完成且還沒跳過的第一站）
+   *   overdue  已經到了下一站的預計時間但還沒打勾 → 貼紙換「該出發了」（30 分鐘後自動跳下一站；彈性站不觸發）
+   *   leftSec  距離下一站還有幾秒（負值＝已逾時）
    * 時間寫「中午」算 12:00；「晚餐後」這類沒有鐘點的不算 */
   T.stopMin = (t) => { if (t === '中午') return 720; const m = String(t).match(/^(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : null; };
   T.whereNow = (i = T.layerToday()) => {
     if (T.phase() !== 'during' || i !== T.layerToday() || !T.itinerary[i]) return null;
-    const n = taipeiNow(), now = n.getUTCHours() * 60 + n.getUTCMinutes();
-    let cur = -1, next = -1;
-    T.itinerary[i].timeline.forEach((it, k) => {
+    const n = taipeiNow();
+    const nowSec = n.getUTCHours() * 3600 + n.getUTCMinutes() * 60 + n.getUTCSeconds();
+    const now = nowSec / 60;
+    const stops = T.itinerary[i].timeline;
+    let next = -1;
+    for (let k = 0; k < stops.length; k++) {
+      const it = stops[k], id = `d${i}-t${k}`;
       const m = T.stopMin(it.t);
-      if (m === null) return;
-      if (m <= now) cur = k; else if (next < 0) next = k;
-    });
-    return { cur, next, stops: T.itinerary[i].timeline };
+      if (m === null || T.isSkipped(id)) continue;
+      const grace = it.s === 'optional' ? m : m + 30;
+      if (!T.isDone(id) && now < grace) { next = k; break; }
+    }
+    let cur = -1;
+    const limit = next >= 0 ? next : stops.length;
+    for (let k = 0; k < limit; k++) {
+      const it = stops[k], id = `d${i}-t${k}`;
+      const m = T.stopMin(it.t);
+      if (m === null || T.isSkipped(id)) continue;
+      if (m <= now || T.isDone(id)) cur = k;
+    }
+    const nextMin = next >= 0 ? T.stopMin(stops[next].t) : null;
+    const overdue = next >= 0 && now >= nextMin;
+    const leftSec = next >= 0 ? Math.round(nextMin * 60 - nowSec) : 0;
+    return { cur, next, overdue, leftSec, stops };
+  };
+
+  /* 旅途中左上時鐘：統一倒數到「下一站」（跟首頁列與時間軸貼紙同步） */
+  T.nextClock = () => {
+    const w = T.whereNow();
+    if (!w || w.next < 0) return null;
+    const it = w.stops[w.next];
+    return { name: it.short || it.name, left: w.leftSec, overdue: w.overdue };
   };
 
   /* 左上任務時鐘：到 12/25 00:00（台北）解鎖還剩多久，格式 T–天:時:分:秒；解鎖後變成 T+ */

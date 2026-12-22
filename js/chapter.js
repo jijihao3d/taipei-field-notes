@@ -11,32 +11,34 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   T.esc = esc;
 
-  /* 展開後的資訊：地址、營業、地圖、官網 */
-  T.infoHtml = (it) => {
+  /* 展開後的資訊：地址、營業、交通、地圖、官網、不去了 */
+  T.infoHtml = (it, id) => {
     const rows = (it.info || []).map(([k, v]) => `<div class="ir"><span class="mono ik">${esc(k)}</span><span>${esc(v)}</span></div>`).join('');
+    const skip = id ? `<button type="button" class="skipbtn" data-skip="${id}">${T.isSkipped(id) ? '恢復這站' : '不去了'}</button>` : '';
     const links = [
       it.map ? `<a class="paper lnk" href="${T.mapLink(it.map)}" target="_blank" rel="noopener">地圖搜尋 ↗</a>` : '',
       it.url ? `<a class="paper lnk" href="${esc(it.url)}" target="_blank" rel="noopener">官網 ↗</a>` : '',
+      skip,
     ].join('');
     return rows + (links ? `<div class="lnks">${links}</div>` : '');
   };
 
-  /* 真的時間軸：時間、名稱、一句話。固定時間的那一站用橘色條標出來，點名稱展開地址與地圖 */
+  /* 真的時間軸：時間、名稱、一句話。固定時間的那一站用橘色條標出來，點名稱展開地址、交通、地圖與「不去了」 */
   function timelineHtml(i) {
     const day = T.itinerary[i];
     const stops = day.timeline.map((it, k) => {
       const id = `d${i}-t${k}`;
       const picked = it.explore ? T.pickedIn(i, it.explore) : [];
-      const hasMore = it.info || it.map || it.url;
       const count = it.explore ? day.explore.find((g) => g.id === it.explore).items.length : 0;
+      const skipped = T.isSkipped(id);
       return `
-        <article class="stop s-${it.s}${T.isDone(id) ? ' done' : ''}" data-id="${id}">
+        <article class="stop s-${it.s}${T.isDone(id) ? ' done' : ''}${skipped ? ' skipped' : ''}" data-id="${id}">
           <button type="button" class="chk" aria-label="標記去過：${esc(it.name)}" aria-pressed="${T.isDone(id)}"></button>
           <div class="sbody">
             <div class="mono stime">${esc(it.t)}</div>
-            <${hasMore ? 'button type="button" class="sname more" aria-expanded="false"' : 'div class="sname"'}>${esc(it.name)}${hasMore ? '<span class="tw" aria-hidden="true">＋</span>' : ''}</${hasMore ? 'button' : 'div'}>
+            <button type="button" class="sname more" aria-expanded="false">${esc(it.name)}<span class="tw" aria-hidden="true">＋</span></button>
             ${it.note ? `<div class="snote">${esc(it.note)}</div>` : ''}
-            ${hasMore ? `<div class="sinfo" hidden>${T.infoHtml(it)}</div>` : ''}
+            <div class="sinfo" hidden>${T.infoHtml(it, id)}</div>
             ${it.explore ? `<a class="exlink" href="#explore-${i}-${it.explore}">${picked.length
               ? picked.map((p) => esc(p.name)).join('、') : `${count} 個候選`} →</a>` : ''}
           </div>
@@ -60,18 +62,26 @@
     return `<div class="smoke tl">${stops}</div>${meals}`;
   }
 
-  /* 旅途中的今天：過去的站變淡、下一站貼「下一站」。每分鐘由 main.js 再叫一次 */
+  /* 旅途中的今天：過去的站變淡、正在進行的貼「現在」、下一站貼「下一站」或「該出發了」 */
   T.markNow = (i) => {
     const w = T.whereNow(i);
     const stops = $$('#real .tl .stop');
-    $$('#real .nextTag').forEach((e) => e.remove());
+    $$('#real .nextTag, #real .nowTag').forEach((e) => e.remove());
     stops.forEach((el, k) => {
-      el.classList.toggle('past', !!w && k < w.cur);
+      const past = !!w && k < (w.cur >= 0 ? w.cur : (w.next >= 0 ? w.next : stops.length));
+      el.classList.toggle('past', past);
       el.classList.toggle('cur', !!w && k === w.cur);
       el.classList.toggle('next', !!w && k === w.next);
+      el.classList.toggle('overdue', !!w && k === w.next && w.overdue);
     });
-    if (w && w.next >= 0 && stops[w.next]) stops[w.next].querySelector('.stime').insertAdjacentHTML('beforeend', '<span class="paper nextTag">下一站</span>');
-    return w ? `${w.cur},${w.next}` : '';
+    if (w && w.cur >= 0 && stops[w.cur]) {
+      stops[w.cur].querySelector('.stime').insertAdjacentHTML('beforeend', '<span class="nowTag">現在</span>');
+    }
+    if (w && w.next >= 0 && stops[w.next]) {
+      const label = w.overdue ? '該出發了' : '下一站';
+      stops[w.next].querySelector('.stime').insertAdjacentHTML('beforeend', `<span class="paper nextTag${w.overdue ? ' overdue' : ''}">${label}</span>`);
+    }
+    return w ? `${w.cur},${w.next},${w.overdue ? 1 : 0}` : '';
   };
 
   /* 捲到現在這一站（下一站就在它下面）；還沒開始就不捲 */
@@ -95,8 +105,8 @@
     stop.classList.remove('flash'); void stop.offsetWidth; stop.classList.add('flash');
   };
 
-  /* 時間軸上的點擊：展開資訊、打勾 */
-  T.bindStops = (root) => {
+  /* 時間軸上的點擊：展開資訊、打勾、不去了 */
+  T.bindStops = (root, day) => {
     root.querySelectorAll('.more').forEach((b) => b.addEventListener('click', () => {
       const info = b.parentNode.querySelector('.sinfo');
       const open = info.hidden;
@@ -109,6 +119,16 @@
       const on = T.toggleDone(card.dataset.id);
       card.classList.toggle('done', on);
       b.setAttribute('aria-pressed', on);
+      if (day) T.markNow(day);
+      if (T.refreshLive) T.refreshLive();
+    }));
+    root.querySelectorAll('.skipbtn').forEach((b) => b.addEventListener('click', () => {
+      const card = b.closest('.stop');
+      const sk = T.toggleSkip(b.dataset.skip);
+      card.classList.toggle('skipped', sk);
+      b.textContent = sk ? '恢復這站' : '不去了';
+      if (day) T.markNow(day);
+      if (T.refreshLive) T.refreshLive();
     }));
   };
 
@@ -142,7 +162,7 @@
     $('#cards').hidden = open;
     if (open) {
       $('#real').innerHTML = timelineHtml(i);
-      T.bindStops($('#real'));
+      T.bindStops($('#real'), i);
       T.markNow(i);
     }
 
